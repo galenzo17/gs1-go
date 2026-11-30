@@ -26,6 +26,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/galenzo17/gs1-go/symbol"
 )
@@ -34,15 +35,18 @@ import (
 func main() {
 	var l *symbol.Linear
 	var err error
+	main, addOn, hasAddOn := strings.Cut(os.Args[2], "+")
+	var opts []symbol.EANOption
+	if hasAddOn { opts = append(opts, symbol.WithAddOn(addOn)) }
 	switch os.Args[1] {
 	case "ean13":
-		l, err = symbol.EAN13(os.Args[2])
+		l, err = symbol.EAN13(main, opts...)
 	case "ean8":
-		l, err = symbol.EAN8(os.Args[2])
+		l, err = symbol.EAN8(main, opts...)
 	case "upca":
-		l, err = symbol.UPCA(os.Args[2])
+		l, err = symbol.UPCA(main, opts...)
 	case "upce":
-		l, err = symbol.UPCE(os.Args[2])
+		l, err = symbol.UPCE(main, opts...)
 	case "itf14":
 		bearer := map[string]symbol.Bearer{"horizontal": symbol.BearerHorizontal, "frame": symbol.BearerFrame, "none": symbol.BearerNone}
 		l, err = symbol.ITF14(os.Args[2], symbol.ITF14Options{Bearer: bearer[os.Args[4]]})
@@ -79,6 +83,11 @@ cases=(
 	"ean13 0036000291452 0036000291452 EAN13"
 	"ean13 9780201379624 9780201379624 EAN13"
 	"ean13 5901234123457 5901234123457 EAN13"
+	"ean13 4006381333931+12 4006381333931+12 EAN13"
+	"ean13 9771234567003+52495 9771234567003+52495 EAN13"
+	"ean8 96385074+05 96385074+05 EAN8"
+	"upca 036000291452+00123 036000291452+00123 UPCA,EAN13"
+	"upce 0123456+04 012345000065+04 UPCE"
 	"ean8 96385074 96385074 EAN8"
 	"ean8 49991130 49991130 EAN8"
 	"upca 036000291452 036000291452 UPCA,EAN13"
@@ -119,8 +128,11 @@ fail = total = 0
 for line in open(sys.argv[1]):
     path, fmt, want, label = line.rstrip("\n").split("\t")
     total += 1
-    got = zxingcpp.read_barcodes(Image.open(path), formats=formats)
-    ok = (len(got) == 1 and got[0].text.lstrip("0") == want.lstrip("0")
+    main, _, addon = want.partition("+")
+    mode = zxingcpp.EanAddOnSymbol.Require if addon else zxingcpp.EanAddOnSymbol.Ignore
+    got = zxingcpp.read_barcodes(Image.open(path), formats=formats, ean_add_on_symbol=mode)
+    ok = (len(got) == 1 and got[0].text.lstrip("0") == (main + addon).lstrip("0")
+          and (not addon or got[0].symbology_identifier == "]E3")
           and norm(got[0].format) in fmt.split(",")
           and got[0].symbology_identifier.startswith("]I" if fmt == "ITF" else "]E"))
     if not ok:

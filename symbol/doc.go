@@ -6,7 +6,8 @@
 // a Linear that carries the bar pattern together with the layout the GS1
 // General Specifications prescribe around it: bar height, guard bar
 // extension, bearer bars, quiet zones and the human readable interpretation
-// (HRI). Render it with Image, PNG or SVG, choosing the pixels per module to
+// (HRI). WithAddOn attaches two or five supplementary digits to EAN/UPC.
+// Render it with Image, PNG or SVG, choosing the pixels per module to
 // match the X-dimension of the target printer.
 //
 // Dimensions are expressed in modules (X) at the nominal size of each

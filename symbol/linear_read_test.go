@@ -2,6 +2,7 @@ package symbol
 
 import (
 	"errors"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -105,6 +106,19 @@ func indexOf(table [10]string, s string) int {
 func readEANUPC(t *testing.T, l *Linear) string {
 	t.Helper()
 	m := modules(l)
+	mainWidth := map[string]int{"EAN-13": 95, "EAN-8": 67, "UPC-A": 95, "UPC-E": 51}[l.Symbology]
+	if mainWidth == 0 || len(m) < mainWidth {
+		t.Fatalf("invalid %s width %d", l.Symbology, len(m))
+	}
+	main := readEANUPCMain(t, m[:mainWidth])
+	if len(m) == mainWidth {
+		return main
+	}
+	return main + " " + readAddOn(t, m[mainWidth:])
+}
+
+func readEANUPCMain(t *testing.T, m string) string {
+	t.Helper()
 	switch len(m) {
 	case 95:
 		expectGuard(t, m, 0, "101")
@@ -276,7 +290,7 @@ func withCheck(t *testing.T, partial string) string {
 func TestRoundTrip(t *testing.T) {
 	tests := []struct {
 		name  string
-		build func(string) (*Linear, error)
+		build func(string, ...EANOption) (*Linear, error)
 		read  func(*testing.T, *Linear) string
 		in    string
 		want  string
@@ -290,7 +304,7 @@ func TestRoundTrip(t *testing.T) {
 		{"UPC-E 7 digits", UPCE, readEANUPC, "0123456", "01234565"},
 		{"UPC-E 6 digits", UPCE, readEANUPC, "123456", "01234565"},
 		{"UPC-E number system 1", UPCE, readEANUPC, "1123456", "11234562"},
-		{"ITF-14", func(s string) (*Linear, error) { return ITF14(s, ITF14Options{}) }, readITF, "10614141000019", "10614141000019"},
+		{"ITF-14", func(s string, _ ...EANOption) (*Linear, error) { return ITF14(s, ITF14Options{}) }, readITF, "10614141000019", "10614141000019"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -303,6 +317,77 @@ func TestRoundTrip(t *testing.T) {
 			}
 		})
 	}
+}
+
+// readAddOn locates the guard after the quiet zone, then validates the
+// digit parity independently of the encoder's bit masks.
+func readAddOn(t *testing.T, m string) string {
+	t.Helper()
+	gap := strings.IndexByte(m, '1')
+	if gap < 7 || gap > 12 {
+		t.Fatalf("invalid add-on gap %d", gap)
+	}
+	m = m[gap:]
+	if len(m) != 20 && len(m) != 47 {
+		t.Fatalf("invalid add-on width %d", len(m))
+	}
+	expectGuard(t, m, 0, "1011")
+	var digits, sets string
+	for i := 4; i < len(m); i += 9 {
+		if i != 4 {
+			expectGuard(t, m, i-2, "01")
+		}
+		d, set, ok := readChar(m[i : i+7])
+		if !ok || set == 'C' {
+			t.Fatalf("invalid add-on character at %d", i)
+		}
+		digits += string(d)
+		sets += string(set)
+	}
+	n, err := strconv.Atoi(digits)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(digits) == 2 {
+		want := [4]string{"AA", "AB", "BA", "BB"}[n%4]
+		if sets != want {
+			t.Fatalf("add-on %s has parity %s, want %s", digits, sets, want)
+		}
+	} else {
+		patterns := [10]string{"BBAAA", "BABAA", "BAABA", "BAAAB", "ABBAA", "AABBA", "AAABB", "ABABA", "ABAAB", "AABAB"}
+		sum := 0
+		for pos := 0; pos < 5; pos++ {
+			sum += (3 + 6*(pos%2)) * (n % 10)
+			n /= 10
+		}
+		if sets != patterns[sum%10] {
+			t.Fatalf("add-on %s has parity %s, want %s", digits, sets, patterns[sum%10])
+		}
+	}
+	return digits
+}
+
+func FuzzEANAddOn(f *testing.F) {
+	f.Add("12")
+	f.Add("52495")
+	f.Add("00")
+	f.Add("00x00")
+	f.Fuzz(func(t *testing.T, addOn string) {
+		const main = "4006381333931"
+		l, err := EAN13(main, WithAddOn(addOn))
+		if (len(addOn) != 2 && len(addOn) != 5) || !allDigits(addOn) {
+			if !errors.Is(err, gs1.ErrInvalidData) {
+				t.Fatalf("add-on %q: %v", addOn, err)
+			}
+			return
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := readEANUPC(t, l); got != main+" "+addOn || l.HRI() != got {
+			t.Fatalf("read %q with printed HRI %q", got, l.HRI())
+		}
+	})
 }
 
 func FuzzEAN13(f *testing.F) {

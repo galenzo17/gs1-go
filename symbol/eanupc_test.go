@@ -186,7 +186,7 @@ func checkText(t *testing.T, l *Linear, want []textRun) {
 func TestEANUPCErrors(t *testing.T) {
 	tests := []struct {
 		name  string
-		build func(string) (*Linear, error)
+		build func(string, ...EANOption) (*Linear, error)
 		in    string
 		want  error
 	}{
