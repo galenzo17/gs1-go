@@ -36,6 +36,21 @@ func TestKeyValidators(t *testing.T) {
 		{name: "GSIN bad check digit", validate: ValidateGSIN, input: "06141410000000013", wantErr: ErrInvalidCheckDigit},
 		{name: "GSIN SSCC length", validate: ValidateGSIN, input: "106141411234567897", wantErr: ErrInvalidData},
 
+		// The GS1 GMN helper and Syntax Dictionary publish these checksum vectors.
+		{name: "GMN", validate: ValidateGMN, input: "1987654Ad4X4bL5ttr2310c2K"},
+		{name: "GMN four-digit prefix", validate: ValidateGMN, input: "1234AG2"},
+		{name: "GMN helper shortest example", validate: ValidateGMN, input: "12345ANJ"},
+		{name: "GMN no data", validate: ValidateGMN, input: "22", wantErr: ErrInvalidData},
+		{name: "GMN without a numeric prefix", validate: ValidateGMN, input: "X987654Ad4X4bL5ttr2310c2K", wantErr: ErrInvalidData},
+		{name: "GMN maximum length", validate: ValidateGMN, input: "12345678901234567890123NT"},
+		{name: "GMN mixed case", validate: ValidateGMN, input: "12345_abcdefghijklmN3"},
+		{name: "GMN first check character", validate: ValidateGMN, input: "1987654Ad4X4bL5ttr2310cXK", wantErr: ErrInvalidCheckDigit},
+		{name: "GMN second check character", validate: ValidateGMN, input: "1987654Ad4X4bL5ttr2310c2X", wantErr: ErrInvalidCheckDigit},
+		{name: "GMN forbidden data byte", validate: ValidateGMN, input: "123456789 1234567890123NT", wantErr: ErrInvalidData},
+		{name: "GMN forbidden check character", validate: ValidateGMN, input: "12345678901234567890123NO", wantErr: ErrInvalidCheckDigit},
+		{name: "GMN too short", validate: ValidateGMN, input: "2", wantErr: ErrInvalidData},
+		{name: "GMN too long", validate: ValidateGMN, input: "1111111111111111111111118K", wantErr: ErrInvalidData},
+
 		{name: "GSRN", validate: ValidateGSRN, input: "061414112345678902"},
 		{name: "GSRN bad check digit", validate: ValidateGSRN, input: "061414112345678903", wantErr: ErrInvalidCheckDigit},
 		{name: "GSRN too short", validate: ValidateGSRN, input: "06141411234567890", wantErr: ErrInvalidData},
@@ -123,7 +138,7 @@ func TestKeyTypes(t *testing.T) {
 func TestKeyTypeString(t *testing.T) {
 	tests := map[KeyType]string{
 		KeyUnknown: "unknown", KeyGTIN: "GTIN", KeySSCC: "SSCC", KeyGLN: "GLN", KeyGSIN: "GSIN", KeyGSRN: "GSRN",
-		KeyType(200): "unknown",
+		KeyGMN: "GMN", KeyType(200): "unknown",
 	}
 	for k, want := range tests {
 		if got := k.String(); got != want {
@@ -145,6 +160,12 @@ func TestValidateKey(t *testing.T) {
 		{name: "GTIN-14", input: "04150000021126", wantTypes: []KeyType{KeyGTIN}},
 		{name: "GSIN", input: "06141410000000012", wantTypes: []KeyType{KeyGSIN}},
 		{name: "SSCC or GSRN", input: "106141411234567897", wantTypes: []KeyType{KeySSCC, KeyGSRN}},
+		{name: "GMN", input: "1987654Ad4X4bL5ttr2310c2K", wantTypes: []KeyType{KeyGMN}},
+		{name: "GMN at numeric key length", input: "00000!HV", wantTypes: []KeyType{KeyGMN}},
+		{name: "checksum without a model", input: "22", wantErr: ErrInvalidData},
+		{name: "numeric GMN", input: "9688373286847", wantTypes: []KeyType{KeyGMN}},
+		{name: "GTIN-13 or GLN or GMN", input: "7676984514036", wantTypes: []KeyType{KeyGTIN, KeyGLN, KeyGMN}},
+		{name: "bad GMN check characters", input: "1987654Ad4X4bL5ttr2310c2X", wantErr: ErrInvalidCheckDigit},
 		{name: "bad GTIN check digit", input: "04150000021127", wantErr: ErrInvalidCheckDigit},
 		{name: "bad SSCC check digit", input: "106141411234567891", wantErr: ErrInvalidCheckDigit},
 		{name: "bad GSIN check digit", input: "06141410000000013", wantErr: ErrInvalidCheckDigit},
@@ -235,6 +256,12 @@ func TestParseCheckDigitsReportsKeyAIAndPosition(t *testing.T) {
 	for _, want := range []string{"position 16", "AI (00)", "expected '7', got '1'"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("error %q lacks %q", err, want)
+		}
+	}
+	_, err = ParseWithOptions("0104150000021126"+"80131987654Ad4X4bL5ttr2310c2X", ParseOptions{ValidateCheckDigits: true})
+	for _, want := range []string{"position 16", "AI (8013)", "expected check characters 2K"} {
+		if !errors.Is(err, ErrInvalidCheckDigit) || !strings.Contains(err.Error(), want) {
+			t.Fatalf("GMN error = %v, want ErrInvalidCheckDigit and %q", err, want)
 		}
 	}
 	// The first check-digit error wins, and association errors still take
@@ -334,6 +361,8 @@ func TestAdditionalKeyValidationEntryPoints(t *testing.T) {
 		companions []Element
 	}{
 		{ai: "03", valid: "12345678901231", invalid: "12345678901232"},
+		{ai: "8013", valid: "1987654Ad4X4bL5ttr2310c2K", invalid: "1987654Ad4X4bL5ttr2310c2X"},
+		{ai: "8014", valid: "12345_ABCDEFGHIJKLMCP", invalid: "12345_ABCDEFGHIJKLMXP", companions: []Element{{AI: "01", Value: "04150000021126"}}},
 		{ai: "255", valid: "1234567890128123456789012", invalid: "1234567890129123456789012"},
 		{ai: "8006", valid: "123456789012310202", invalid: "123456789012320202"},
 		{

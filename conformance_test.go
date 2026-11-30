@@ -208,7 +208,8 @@ func unhat(s string) string {
 // conformanceLinters maps the dictionary linters this package implements to
 // the function that checks a single component value.
 var conformanceLinters = map[string]func(string) error{
-	"csum": ValidateCheckDigit,
+	"csum":      ValidateCheckDigit,
+	"csumalpha": validateCheckCharacterPair,
 	"yymmdd": func(s string) error {
 		if len(s) == 6 && s[4:] == "00" {
 			return fmt.Errorf("%w: day 00 not allowed by yymmdd", ErrInvalidDate)

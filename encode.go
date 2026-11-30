@@ -15,8 +15,8 @@ import (
 //
 // Encode applies the same semantic rules as strict parsing: every value is
 // checked against its AI format and the GS1 AI encodable character set 82,
-// duplicate AIs are rejected, check digits are validated for every numeric
-// GS1 key (the same set that ParseOptions.ValidateCheckDigits covers), and
+// duplicate AIs are rejected, the checksums listed under
+// ParseOptions.ValidateCheckDigits are validated, and
 // the AI association rules of Barcode.ValidateAssociations are enforced, so
 // an element string that Encode accepts also parses with
 // ParseOptions{ValidateAssociations: true, ValidateCheckDigits: true}.

@@ -93,19 +93,19 @@ export interface GS1EncodeResult {
   zpl: string;
 }
 
-/** Numeric GS1 key families that end in a modulo-10 check digit. */
-export type GS1KeyType = "GTIN" | "SSCC" | "GLN" | "GSIN" | "GSRN";
+/** GS1 key families reported by validateKey. */
+export type GS1KeyType = "GTIN" | "SSCC" | "GLN" | "GSIN" | "GSRN" | "GMN";
 
 /** Result of gs1.validateKey(). */
 export interface GS1KeyResult {
-  /** True when the length matches a key family and the check digit is correct. */
+  /** True when the length and checksum match a key family. */
   valid: boolean;
   /**
-   * Key families the length admits, in the order GTIN, SSCC, GLN, GSIN, GSRN.
+   * Matching key families, in the order GTIN, SSCC, GLN, GSIN, GSRN, GMN.
    * GTIN-13 and GLN share 13 digits; SSCC and GSRN share 18. Empty on error.
    */
   keyTypes: GS1KeyType[];
-  /** Reason the key is invalid: length, non-digit characters or check digit. */
+  /** Reason the key is invalid, including length, character set or checksum. */
   error?: string;
 }
 
@@ -117,8 +117,7 @@ export interface GS1ParseOptions {
   strict?: boolean;
   /**
    * Validate the check digit of every numeric GS1 key in the element string
-   * (GTIN, SSCC, GLN family, GSIN, GSRN, GDTI and GRAI prefixes),
-   * independently of strict.
+   * and the check character pair in AIs 8013 and 8014, independently of strict.
    */
   validateCheckDigits?: boolean;
   /**
@@ -175,8 +174,8 @@ declare global {
     function validateGTIN(gtin: string): boolean;
 
     /**
-     * Validate the check digit of any numeric GS1 key (GTIN-8/12/13/14,
-     * SSCC, GLN, GSIN, GSRN) and report the families its length admits.
+     * Validate a GTIN, SSCC, GLN, GSIN, GSRN or GMN and report each
+     * family whose length and checksum match.
      */
     function validateKey(key: string): GS1KeyResult;
 

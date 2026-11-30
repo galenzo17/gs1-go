@@ -131,7 +131,7 @@ Errors wrap sentinel values so callers can branch with `errors.Is`:
 | `ErrUnknownAI` | Unrecognized Application Identifier at a position |
 | `ErrTruncatedData` | Fixed-length field cut short |
 | `ErrInvalidData` | Data violates the AI's type or length |
-| `ErrInvalidCheckDigit` | GTIN modulo-10 check failed |
+| `ErrInvalidCheckDigit` | Numeric modulo-10 check or alphanumeric check character pair failed |
 | `ErrInvalidDate` | YYMMDD field is not a calendar date |
 | `ErrMissingRequiredAI` | A regulator-mandated AI is absent |
 
@@ -169,6 +169,7 @@ err := gs1.ValidateGTIN("04150000021126")            // nil
 err = gs1.ValidateSSCC("106141411234567897")          // nil
 err = gs1.ValidateGLN("0614141000012")                // nil
 err = gs1.ValidateGSIN("06141410000000012")           // nil
+err = gs1.ValidateGMN("1987654Ad4X4bL5ttr2310c2K")    // nil, check pair 2K
 check, _ := gs1.ComputeGTINCheckDigit("0415000002112") // '6'
 check, _ = gs1.ComputeCheckDigit("10614141123456789")  // '7', any 1–30 digit key
 upca, _ := gs1.ExpandUPCE("012345")                    // 12-digit UPC-A
@@ -181,15 +182,19 @@ _, err = gs1.ParseWithOptions("0104150000021127",
 ```
 
 `ValidateKey` is for keys of unknown family, such as values typed by an
-operator: it validates the check digit and reports every family the length
-admits, because GTIN-13 and GLN share 13 digits and SSCC and GSRN share 18.
+operator. It reports each family whose length and checksum match. GTIN-13
+and GLN share 13 digits, and SSCC and GSRN share 18. A numeric GMN can
+also match a modulo-10 family. `KeyTypes` uses length alone to identify
+numeric families.
 
 `ValidateCheckDigits` checks every numeric GS1 key in the element string:
 GTIN (AI 01, 02 and 03, including bare GTINs and EAN/UPC and ITF-14 payloads
 normalized to AI 01), SSCC (00), GSIN (402), the GLN family (410–417), GSRN
 (8017, 8018), the 13-digit key of GDTI (253), GCN (255) and GRAI (8003), and
 the 14-digit GTIN prefix of ITIP (8006, 8026). Serial and piece/total
-components are excluded from the check digit. The option is independent of
+components are excluded from the check digit. For GMN (8013) and the Highly
+Individualised Device Registration Identifier (8014), the option validates
+the final two check characters over the preceding CSET 82 data. It is independent of
 `ValidateAssociations`:
 
 | ValidateAssociations | ValidateCheckDigits | Semantic checks |
@@ -420,9 +425,8 @@ gs1 ai 3102                                            # AI (3102)  Net Weight k
 Exit codes: `0` success, `1` invalid input or failed validation, `2` usage error.
 
 `-strict` validates AI associations only. `-check-digits` independently
-enables check-digit validation for every numeric GS1 key (GTIN, SSCC, GLN,
-GSIN, GSRN, GDTI, GRAI). `gs1 key` validates a key of unknown family and
-names every family its length admits.
+checks numeric key check digits and the check character pairs in AIs 8013
+and 8014. `gs1 key` reports every family whose length and checksum match.
 
 ## WebAssembly
 
@@ -487,7 +491,8 @@ node wasm/parity.test.mjs        # same, for measures, names, bare GTIN-8 and bu
 TypeScript declarations live in [`wasm/gs1.d.ts`](wasm/gs1.d.ts). Design
 notes are in [ADR 0005](docs/adr/0005-webassembly-target.md).
 The WASM `strict` option validates AI associations only; `validateCheckDigits`
-independently checks the check digits of every numeric GS1 key and returns
+independently checks numeric key check digits and the check character pairs
+in AIs 8013 and 8014. It returns
 the usual `{ error: string }` object on failure. `assumeBareGTIN8` mirrors
 `ParseOptions.AssumeBareGTIN8` and the CLI `-gtin8` flag. Each element carries
 the AI `name`, for measure AIs a `measure` object, and under `dateFormat: "iso"`

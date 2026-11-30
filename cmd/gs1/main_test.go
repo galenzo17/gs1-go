@@ -394,6 +394,8 @@ func TestKey(t *testing.T) {
 		{name: "GLN", key: "0614141000012", wantOut: "valid GTIN or GLN\n"},
 		{name: "GSIN", key: "06141410000000012", wantOut: "valid GSIN\n"},
 		{name: "GTIN-14", key: "04150000021126", wantOut: "valid GTIN\n"},
+		{name: "GMN", key: "1987654Ad4X4bL5ttr2310c2K", wantOut: "valid GMN\n"},
+		{name: "bad GMN pair", key: "1987654Ad4X4bL5ttr2310c2X", wantCode: 1, wantErr: "expected check characters 2K"},
 		{name: "bad SSCC check digit", key: "106141411234567891", wantCode: 1, wantErr: "invalid check digit"},
 		{name: "bad GSIN check digit", key: "06141410000000013", wantCode: 1, wantErr: "invalid check digit"},
 		{name: "unsupported length", key: "123456789", wantCode: 2, wantErr: "matches no GS1 key"},

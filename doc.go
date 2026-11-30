@@ -34,8 +34,8 @@
 // Encode builds element strings for barcode generators and EncodeZPL the
 // matching ^FD field data for Zebra printers; Barcode.HRI formats parsed
 // elements for human-readable labels. Both encoders enforce the AI
-// association rules and validate the check digit of every numeric GS1 key
-// they emit.
+// association rules and validate the checksums listed under
+// ParseOptions.ValidateCheckDigits.
 //
 // # RFID
 //
@@ -47,10 +47,11 @@
 // # Validation
 //
 // Parsing checks structure only. ValidateGTIN, ValidateSSCC, ValidateGLN,
-// ValidateGSIN and ValidateKey verify modulo-10 check digits (or enable
-// ParseOptions.ValidateCheckDigits to do so while parsing), ParseDate
-// validates YYMMDD dates, and Regulator profiles check that
-// the AIs mandated by a national pharmaceutical regulator are present.
+// ValidateGSIN and ValidateGSRN verify modulo-10 check digits. ValidateGMN
+// checks a pair of alphanumeric check characters. ValidateKey reports
+// every matching family. Enable ParseOptions.ValidateCheckDigits to check
+// these keys while parsing. ParseDate validates YYMMDD dates, and Regulator
+// profiles check that AIs mandated by a pharmaceutical regulator are present.
 //
 // # Trademark
 //

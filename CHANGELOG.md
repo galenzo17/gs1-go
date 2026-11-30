@@ -9,6 +9,9 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ### Added
 
+- `ValidateGMN` and `KeyGMN` for Global Model Numbers. Check-digit validation
+  and encoding now verify both check characters of AIs 8013 and 8014 (#61).
+
 - `symbol` package: EAN-13, EAN-8, UPC-A and UPC-E (ISO/IEC 15420) and
   ITF-14 (ISO/IEC 16390) symbols from a GTIN, with no new dependencies.
   `EAN13`, `EAN8`, `UPCA`, `UPCE` and `ITF14` validate the check digit (and

@@ -54,6 +54,10 @@ where applicable, check digit validated.
 | 1.24 | GSRN | 8018 | Recommended | Covered | 8017 and 8018 landed in #32. `ValidateGSRN` and `ValidateCheckDigits` (#7). |
 | 1.25 | GINC | 401 | Recommended | Covered | Landed in #32. No check digit by specification. |
 
+| Additional validation outside the numbered checklist | AI | Status | Validation |
+|---|---|---|---|
+| Check character pairs for the GMN and Highly Individualised Device Registration Identifier | 8013, 8014 | Covered | `ValidateGMN` and `ValidateCheckDigits` verify the check character pair (#61). |
+
 Cross-cutting: the AI table is generated from the GS1 Barcode Syntax
 Dictionary release 2026-01-27 (541 AIs, #14), and the association rules are
 the dictionary's `req`/`ex` attributes evaluated for every AI (#13, #14). A

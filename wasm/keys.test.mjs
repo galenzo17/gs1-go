@@ -28,7 +28,8 @@ try {
   }
   const { gs1 } = globalThis;
 
-  // validateKey reports every family a length admits.
+  // validateKey reports every family whose length and checksum match.
+  assert.deepEqual(gs1.validateKey("1987654Ad4X4bL5ttr2310c2K"), { valid: true, keyTypes: ["GMN"] });
   assert.deepEqual(gs1.validateKey("106141411234567897"), { valid: true, keyTypes: ["SSCC", "GSRN"] });
   assert.deepEqual(gs1.validateKey("0614141000012"), { valid: true, keyTypes: ["GTIN", "GLN"] });
   assert.deepEqual(gs1.validateKey("06141410000000012"), { valid: true, keyTypes: ["GSIN"] });
@@ -44,8 +45,9 @@ try {
   assert.match(badLength.error, /matches no GS1 key/);
   assert.match(gs1.validateKey().error, /requires 1 argument/);
 
-  // validateCheckDigits covers SSCC, GLN, GSIN, GSRN, GDTI and GRAI.
+  // Check both numeric keys and alphanumeric check character pairs.
   const keys = [
+    { valid: "80131987654Ad4X4bL5ttr2310c2K", invalid: "80131987654Ad4X4bL5ttr2310c2X", ai: "8013" },
     { valid: "00106141411234567897", invalid: "00106141411234567891", ai: "00" },
     { valid: "4140614141000012", invalid: "4140614141000013", ai: "414" },
     { valid: "40206141410000000012", invalid: "40206141410000000013", ai: "402" },
