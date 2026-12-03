@@ -222,7 +222,7 @@ func TestEANUPCErrors(t *testing.T) {
 
 func TestExpandUPCE(t *testing.T) {
 	// want is the UPC-A without its check digit; the check digit is verified
-	// separately and against gs1.ExpandUPCE for number system 0.
+	// separately and against gs1.ExpandUPCE for both number systems.
 	tests := []struct{ ns, core, want string }{
 		{"0", "123450", "01200000345"}, // last digit 0-2: manufacturer 12X00, product 00345
 		{"0", "123451", "01210000345"},
@@ -242,11 +242,10 @@ func TestExpandUPCE(t *testing.T) {
 		if err := gs1.ValidateGTIN(got); err != nil {
 			t.Errorf("expandUPCE(%s, %s) = %s: %v", tc.ns, tc.core, got, err)
 		}
-		if tc.ns == "0" {
-			ref, err := gs1.ExpandUPCE(tc.core)
-			if err != nil || ref != got {
-				t.Errorf("gs1.ExpandUPCE(%s) = %s, %v; expandUPCE gives %s", tc.core, ref, err, got)
-			}
+		upce := tc.ns + tc.core + got[11:]
+		ref, err := gs1.ExpandUPCE(upce)
+		if err != nil || ref != got {
+			t.Errorf("gs1.ExpandUPCE(%s) = %s, %v; expandUPCE gives %s", upce, ref, err, got)
 		}
 	}
 }

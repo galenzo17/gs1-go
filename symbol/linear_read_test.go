@@ -152,18 +152,15 @@ func readEANUPC(t *testing.T, l *Linear) string {
 				t.Fatalf("parity %s matches no number system and check digit", parity)
 			}
 		}
-		// gs1.ExpandUPCE assumes number system 0; swap the number system in
-		// and recompute the check digit for number system 1.
-		upca, err := gs1.ExpandUPCE(core)
+		received := string(ns) + core + string(byte('0'+check))
+		upca, err := gs1.ExpandUPCE(received)
 		if err != nil {
-			t.Fatalf("ExpandUPCE(%s): %v", core, err)
+			t.Fatalf("ExpandUPCE(%s): %v", received, err)
 		}
-		partial := string(ns) + upca[1:11]
-		cd, _ := gs1.ComputeGTINCheckDigit(partial)
-		if cd != byte('0'+check) {
-			t.Fatalf("UPC-E %c%s: parity says check digit %d, UPC-A %s%c says %c", ns, core, check, partial, cd, cd)
+		if received[7] != upca[11] {
+			t.Fatalf("UPC-E %s: parity says check digit %d, UPC-A %s says %c", received, check, upca, upca[11])
 		}
-		return string(ns) + core + string(cd)
+		return received
 	}
 	t.Fatalf("%d modules is not an EAN/UPC symbol", len(m))
 	return ""
@@ -407,15 +404,12 @@ func FuzzUPCE(f *testing.F) {
 		if modules(again) != modules(l) {
 			t.Fatalf("UPCE(%s) and UPCE(%s) differ", in, hri)
 		}
-		if in[0] == '0' {
-			// gs1.ExpandUPCE must agree on the UPC-A, check digit included.
-			upca, err := gs1.ExpandUPCE(hri)
-			if err != nil {
-				t.Fatalf("ExpandUPCE(%s): %v", hri, err)
-			}
-			if upca[11] != hri[7] {
-				t.Fatalf("check digit %c, gs1.ExpandUPCE says %c", hri[7], upca[11])
-			}
+		upca, err := gs1.ExpandUPCE(hri)
+		if err != nil {
+			t.Fatalf("ExpandUPCE(%s): %v", hri, err)
+		}
+		if want := expandUPCE(in[0], in[1:]); upca != want {
+			t.Fatalf("ExpandUPCE(%s) = %s, want %s", hri, upca, want)
 		}
 	})
 }

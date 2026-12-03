@@ -146,6 +146,12 @@ func TestExpandUPCE(t *testing.T) {
 		{name: "d6 is 5", input: "012345", want: "001234000057"},
 		{name: "d6 is 9", input: "012349", want: "001234000095"},
 		{name: "8-digit with NS and check", input: "00123457", want: "001234000057"},
+		{name: "number system 1 ending in 2", input: "11234520", want: "112200003450"},
+		{name: "number system 1 ending in 3", input: "11234538", want: "112300000458"},
+		{name: "number system 1 ending in 4", input: "11234540", want: "112340000050"},
+		{name: "number system 1 ending in 6", input: "11234562", want: "112345000062"},
+		{name: "number system 1 recomputes check", input: "11234565", want: "112345000062"},
+		{name: "unsupported number system", input: "21234569", wantErr: true},
 		{name: "letters", input: "01234A", wantErr: true},
 		{name: "wrong length", input: "01234", wantErr: true},
 	}
@@ -154,8 +160,8 @@ func TestExpandUPCE(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := ExpandUPCE(tt.input)
 			if tt.wantErr {
-				if err == nil {
-					t.Errorf("ExpandUPCE(%q) = %q, want error", tt.input, got)
+				if !errors.Is(err, ErrInvalidData) {
+					t.Errorf("ExpandUPCE(%q) error = %v, want ErrInvalidData", tt.input, err)
 				}
 				return
 			}
