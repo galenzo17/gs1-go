@@ -116,6 +116,27 @@ func TestParseDateWithOptions_NormalDateUnaffected(t *testing.T) {
 	}
 }
 
+func TestParseDateWithOptions_RawFormat(t *testing.T) {
+	for _, tt := range []struct {
+		value   string
+		dayZero DayZeroPolicy
+		wantErr error
+	}{
+		{"240229", DayZeroLastDay, nil},
+		{"250200", DayZeroLastDay, nil},
+		{"250200", DayZeroFirstDay, nil},
+		{"250229", DayZeroFirstDay, ErrInvalidDate},
+		{"251300", DayZeroLastDay, ErrInvalidDate},
+		{"25x228", DayZeroLastDay, ErrInvalidDate},
+	} {
+		got, err := ParseDateWithOptions(tt.value, DateOptions{DayZero: tt.dayZero, Format: DateFormatRaw})
+		if !got.IsZero() || !errors.Is(err, tt.wantErr) {
+			t.Errorf("raw %q with day-zero policy %d = (%v, %v), want zero time and %v",
+				tt.value, tt.dayZero, got, err, tt.wantErr)
+		}
+	}
+}
+
 func TestParseDateRaw(t *testing.T) {
 	got, err := ParseDateRaw("250630")
 	if err != nil {

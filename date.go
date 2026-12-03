@@ -21,7 +21,8 @@ type DateFormat int
 const (
 	// DateFormatTime returns parsed time.Time values (default).
 	DateFormatTime DateFormat = iota
-	// DateFormatRaw returns the raw YYMMDD string without parsing to time.Time.
+	// DateFormatRaw validates the date and leaves the time zero-valued.
+	// Use ParseDateRaw to get the original YYMMDD string.
 	DateFormatRaw
 )
 
@@ -42,6 +43,14 @@ func ParseDate(yymmdd string) (time.Time, error) {
 // When opts.Format is DateFormatRaw, the returned time is zero-valued; use
 // ParseDateRaw instead for a string result.
 func ParseDateWithOptions(yymmdd string, opts DateOptions) (time.Time, error) {
+	date, err := parseDate(yymmdd, opts.DayZero)
+	if opts.Format == DateFormatRaw {
+		return time.Time{}, err
+	}
+	return date, err
+}
+
+func parseDate(yymmdd string, dayZero DayZeroPolicy) (time.Time, error) {
 	if len(yymmdd) != 6 {
 		return time.Time{}, ErrInvalidDate
 	}
@@ -63,7 +72,7 @@ func ParseDateWithOptions(yymmdd string, opts DateOptions) (time.Time, error) {
 	}
 
 	if dd == 0 {
-		switch opts.DayZero {
+		switch dayZero {
 		case DayZeroFirstDay:
 			return time.Date(year, time.Month(mm), 1, 0, 0, 0, 0, time.UTC), nil
 		default:
