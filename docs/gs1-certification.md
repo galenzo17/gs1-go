@@ -5,10 +5,11 @@ certification checklist to the state of this library. It is the source of
 truth for the [GS1 certification readiness milestone](https://github.com/galenzo17/gs1-go/milestone/1)
 and the tracking issue [#22](https://github.com/galenzo17/gs1-go/issues/22).
 
-The checklist audits a complete solution: an application plus the parsing
-layer it is built on. This module is only the parsing and validation layer
-(see [ADR 0002](adr/0002-parser-scope.md)), so each row states who owns the
-requirement.
+The checklist audits the application together with the library it uses.
+The root Go package parses and validates scanner data, and the `symbol`
+package renders linear barcodes. Each row states who owns the requirement.
+See [ADR 0002](adr/0002-parser-scope.md) and
+[ADR 0009](adr/0009-symbol-generation.md) for their scope.
 
 ## Status legend
 
@@ -64,9 +65,8 @@ parsing of noisy scanner output stays the default (ADR 0008, ADR 0010).
 
 ## 2. Symbologies
 
-The module never touches pixels or bars. It consumes what the scanner
-decodes, so "supports symbology X" means: accepts the decoded string, with
-or without its AIM symbology identifier, and splits it correctly.
+This section covers strings the parser accepts from scanners, with or
+without an AIM symbology identifier. Row 3.5 covers printing.
 
 | # | Item | Type | Status | Notes / issue |
 |---|---|---|---|---|
@@ -91,8 +91,8 @@ Printing symbols (checklist wording "impresión") is covered under 3.5 and track
 | 3.2 | Read and process AIs: split and store internally | Required | Covered | Elements in scan order, `Get`, typed accessors. Full AI table and association rules generated from the Syntax Dictionary (#13, #14). |
 | 3.3 | Separate and store each AI as its own field, e.g. (02) GTIN, (10) lot, (17) expiry, (37) count | Required | Covered | `Barcode.Elements` plus accessors. Dates return `time.Time`. |
 | 3.4 | Place, manage and interpret FNC1 after variable-length AIs | Required | Covered | Reading side complete. Writing side covered by `Encode` and `EncodeZPL`, which place FNC1 after every variable-length AI that is not last (#16). |
-| 3.5 | Print, read and interpret 2D symbologies; print simple and logistic labels | Required | Gap, rendering only | Reading is covered. Building the element string with correct AI order, FNC1 placement, association rules and check digits, plus HRI text and ZPL `^FD` data, is covered by `Encode`, `EncodeZPL`, `gs1 encode` and WASM `encode()` (#16). Rendering GS1-128, GS1 DataMatrix, GS1 QR, EAN/UPC and ITF-14 symbols and the logistic label layout (ZPL, SVG, image) is #24, which proposes superseding the no-generation clause of ADR 0002. |
-| 3.6 | Samples and logistic labels validated with the local GS1 verifier | Required | Covered (data), print verification pending | Data conformance: `TestConformance` runs the GS1 Syntax Engine 1.4.1 and Syntax Dictionary 2026-01-27 vectors (#18), with documented divergences; `testdata/labels/` holds the logistic label element strings per carrier. Once #24 ships, its renderers will provide the printed samples for the GS1 member organisation's verifier (ISO/IEC 15415/15416); the resulting reports go in `testdata/labels/`. |
+| 3.5 | Print, read and interpret 2D symbologies; print simple and logistic labels | Required | Gap, partial rendering | Reading is covered. `Encode`, `EncodeZPL`, `gs1 encode` and WASM `encode()` cover AI ordering, FNC1 placement, association and check-digit validation, HRI and ZPL `^FD` data (#16). The Go `symbol` package renders EAN-13, EAN-8, UPC-A, UPC-E and ITF-14 with `Image`, `PNG` and `SVG`. See the [Go examples](../symbol/example_linear_test.go). [#57](https://github.com/galenzo17/gs1-go/issues/57) tracks CLI and WebAssembly access to those renderers. GS1-128, GS1 DataMatrix, GS1 QR and the logistic label layout remain open under [#24](https://github.com/galenzo17/gs1-go/issues/24). |
+| 3.6 | Samples and logistic labels validated with the local GS1 verifier | Required | Covered (data), print verification pending | `TestConformance` runs the GS1 Syntax Engine 1.4.1 and Syntax Dictionary 2026-01-27 vectors (#18), with documented divergences. `testdata/labels/` holds the logistic label element strings per carrier. [`make verify-symbol`](../symbol/testdata/verify-linear.sh) checks the digits decoded from rendered linear PNGs with ZXing-C++. Printed samples still need the local GS1 member organisation's verifier (ISO/IEC 15415/15416). The reports go in `testdata/labels/`. |
 
 ## 4. Reports compatible with global standards
 
@@ -137,18 +137,16 @@ Reference implementations: GS1 XML 3.x schemas and EANCOM at
 | 4. Reports | 5 | 0 | 0 | 5 |
 | 5. EDI | 0 | 0 | 0 | all |
 
-Rows marked "Covered" are implemented and tested in this module. Row 3.6
-counts as covered on the data side only: its print verification waits on
-#24. The one Required gap left is symbol rendering and the logistic label
-layout (3.5, #24), which will also supply the printed samples for 3.6. The
-conformance job (#18) is green and the CLI and WebAssembly bindings expose
-every covered feature (#21), so the module side of the checklist is
-complete once #24 ships; the remaining rows are demonstrated by the
-application during the audit using the integration guide.
+Row 3.5 stays open for the remaining renderers and the logistic label layout.
+The linear renderers are available on `main`. The latest tag at this
+review, [v0.1.0](https://github.com/galenzo17/gs1-go/releases/tag/v0.1.0),
+predates the `symbol` package. Row 3.6 counts data conformance (#18), with
+verification of printed samples still pending. The integration guide
+covers the rows the application demonstrates during the audit.
 
 ## Keeping this file current
 
-Last reviewed: 2026-10-27, after #51 merged. Update this file in the same pull request that closes an issue, so the matrix never lags the code.
+Reviewed 2026-12-03 against the linear renderers merged in #54. Update this file in the same pull request that closes an issue, so the matrix never lags the code.
 
 ## Working with the milestone
 
