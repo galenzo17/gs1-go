@@ -4,7 +4,8 @@ GS1 Application Identifier parser and validator for browsers, Electron and
 Node, compiled to WebAssembly from [gs1-go](https://github.com/galenzo17/gs1-go).
 It parses the element strings carried by GS1-128, GS1 DataMatrix, GS1 QR
 Code, EAN/UPC and ITF-14 symbols, validates check digits and association
-rules, and knows the healthcare regulators of Latin America. No dependencies.
+rules, renders EAN/UPC and ITF-14 symbols as SVG, and knows the healthcare
+regulators of Latin America. No dependencies.
 
 ```bash
 npm install @galenzo17/gs1-wasm
@@ -24,6 +25,8 @@ r.expirationDate;  // "2025-06-30"
 r.lot;             // "12345"
 gs1.validateGTIN("04150000021126");         // true
 gs1.validateRegulatory("0104150000021126172506301012345", "anvisa"); // null when compliant, else a message
+gs1.ean13("4006381333931", { scale: 4 });   // { svg: "<svg …", width: 452, height: 308, hri: "4006381333931" }
+gs1.itf14("10614141000019", { bearer: "frame" });  // ean8, upca and upce work the same way
 ```
 
 From a CDN without a build step:

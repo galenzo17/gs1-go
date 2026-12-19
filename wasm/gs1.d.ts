@@ -109,6 +109,33 @@ export interface GS1KeyResult {
   error?: string;
 }
 
+/** Options of the linear symbol renderers. */
+export interface GS1SymbolOptions {
+  /** Pixels per module, an integer from 1 to 100. Defaults to 10. */
+  scale?: number;
+}
+
+/** Options for gs1.itf14(). */
+export interface GS1ITF14Options extends GS1SymbolOptions {
+  /**
+   * Bearer bars: "horizontal" (default) above and below the bars, a closed
+   * "frame" for symbols printed from a plate, or "none".
+   */
+  bearer?: "horizontal" | "frame" | "none";
+}
+
+/** A rendered linear symbol. */
+export interface GS1Symbol {
+  /** Standalone SVG document, quiet zones and human-readable digits included. */
+  svg: string;
+  /** Width of the SVG in pixels. */
+  width: number;
+  /** Height of the SVG in pixels. */
+  height: number;
+  /** Digits the symbol encodes, check digit included. */
+  hri: string;
+}
+
 /** Options for gs1.parse(). */
 export interface GS1ParseOptions {
   /** Treat unprefixed eight-digit numeric input as a bare GTIN-8 instead of AI data. */
@@ -220,6 +247,28 @@ declare global {
       indicator: string,
       gtin13: string
     ): string | GS1ParseError;
+
+    /**
+     * Render a 13-digit GTIN as an EAN-13 symbol. Like every renderer, it
+     * validates the length and check digit and returns an object with an
+     * `error` field when the key or an option is invalid.
+     */
+    function ean13(gtin: string, options?: GS1SymbolOptions): GS1Symbol | GS1ParseError;
+
+    /** Render an 8-digit GTIN as an EAN-8 symbol. */
+    function ean8(gtin: string, options?: GS1SymbolOptions): GS1Symbol | GS1ParseError;
+
+    /** Render a 12-digit GTIN as a UPC-A symbol. */
+    function upca(gtin: string, options?: GS1SymbolOptions): GS1Symbol | GS1ParseError;
+
+    /**
+     * Render a zero-suppressed code as a UPC-E symbol: six digits (number
+     * system 0), seven with the number system, or eight with the check digit.
+     */
+    function upce(upce: string, options?: GS1SymbolOptions): GS1Symbol | GS1ParseError;
+
+    /** Render a 14-digit GTIN as an ITF-14 symbol. */
+    function itf14(gtin: string, options?: GS1ITF14Options): GS1Symbol | GS1ParseError;
   }
 }
 
