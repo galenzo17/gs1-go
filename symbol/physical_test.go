@@ -178,3 +178,23 @@ func TestSizedRender(t *testing.T) {
 		t.Error("the SVG in millimeters draws a different path")
 	}
 }
+
+// TestResolveAddOn checks that sizing a symbol keeps its add-on, whose digits
+// stay above the bars while the main digits move below the taller ones.
+func TestResolveAddOn(t *testing.T) {
+	l, err := EAN13("9771234567003", WithAddOn("52495"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := l.Resolve(Physical{XDimensionMM: 0.339, DPI: 300})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := readEANUPC(t, s.Linear); got != "9771234567003 52495" {
+		t.Errorf("decoded %q", got)
+	}
+	if s.Linear.Modules != l.Modules || s.Linear.Height != l.Height+1 {
+		t.Errorf("size = %d x %d, want %d x %d", s.Linear.Modules, s.Linear.Height, l.Modules, l.Height+1)
+	}
+	checkAddOnImage(t, s.Linear, l.QuietLeft+l.addOnStart, 5)
+}
