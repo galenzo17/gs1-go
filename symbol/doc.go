@@ -7,7 +7,8 @@
 // General Specifications prescribe around it: bar height, guard bar
 // extension, bearer bars, quiet zones and the human readable interpretation
 // (HRI). Render it with Image, PNG or SVG, choosing the pixels per module to
-// match the X-dimension of the target printer.
+// match the X-dimension of the target printer, or with ZPL to let a Zebra
+// printer draw the symbol from its native commands.
 //
 // Dimensions are expressed in modules (X) at the nominal size of each
 // symbology, so a scale of n pixels per module reproduces the GS1 nominal

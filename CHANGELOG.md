@@ -20,6 +20,9 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
   result. Every symbol is compared module for module with zint golden data,
   read back by a test-only decoder with fuzz targets, and `make
   verify-symbol` decodes rendered PNGs with zxing-cpp outside the module.
+- `symbol.Linear.ZPL` emits the native ZPL II fields of each symbol (`^BE`,
+  `^B8`, `^BU`, `^B9` and `^B2` with `^GB` bearer bars), so Zebra printers
+  draw the bars at their own dot pitch (#58).
 
 ### Fixed
 
