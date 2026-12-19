@@ -13,8 +13,6 @@ engine/validateAIs	"(89)ABC(89)ABC(89)ABC"	# unknown AIs are rejected; the refer
 engine/validateAIs	"(253)1234567890128(8030)ABC123"	# DIGSIG requires a serialised key: the reference checks the serial component, beyond the dictionary req attribute
 engine/validateAIs	"(255)1234567890128(8030)ABC123"	# DIGSIG requires a serialised key: the reference checks the serial component, beyond the dictionary req attribute
 engine/validateAIs	"(8003)01234567890128(8030)ABC123"	# DIGSIG requires a serialised key: the reference checks the serial component, beyond the dictionary req attribute
-engine/linters	"(8013)123456ABXX"	# linter csumalpha, gcppos1 not applied while parsing
-engine/linters	"(8013)A"	# linter csumalpha, gcppos1 not applied while parsing
 engine/linters	"(401)123"	# linter gcppos1 not applied while parsing
 engine/linters	"(7023)12A4"	# linter gcppos1 not applied while parsing
 engine/linters	"(7040)1AB="	# linter importeridx not applied while parsing

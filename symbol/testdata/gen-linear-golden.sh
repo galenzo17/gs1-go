@@ -41,7 +41,7 @@ valid_upce() { # UPC-E zero suppression rules (GS1 General Specifications 5.2)
 
 emit() { # emit SYMBOLOGY ZINT-BARCODE DATA
 	echo "case $1 $3"
-	zint -b "$2" --dump -d "$3"
+	zint -b "$2" --dump -d "$3" "${@:4}"
 }
 
 {
@@ -77,5 +77,15 @@ emit() { # emit SYMBOLOGY ZINT-BARCODE DATA
 		# the test does the same before encoding.
 		digits 13
 		emit itf14 ITF14 "$D"
+	done
+	# Add-ons cover every two-digit and five-digit parity pattern. Include
+	# each main symbol; UPC-E needs an explicit 9X add-on gap in Zint.
+	emit ean13 EANX '4006381333931+12'
+	emit ean13 EANX '9771234567003+52495'
+	emit ean8 EANX_CHK '96385074+01'
+	emit upca UPCA '036000291452+02'
+	emit upce UPCE '0123456+03' --addongap=9
+	for d in 0 1 2 3 4 5 6 7 8 9; do
+		emit ean13 EANX "4006381333931+0000$d"
 	done
 } > linear-golden.txt

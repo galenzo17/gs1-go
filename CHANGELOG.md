@@ -9,6 +9,13 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ### Added
 
+- `ValidateGMN` and `KeyGMN` for Global Model Numbers. Check-digit validation
+  and encoding now verify both check characters of AIs 8013 and 8014 (#61).
+
+- `symbol.WithAddOn` attaches a two- or five-digit supplement to EAN-13,
+  EAN-8, UPC-A and UPC-E barcodes. The printed supplement retains leading
+  zeros and appears above its bars.
+
 - `symbol` package: EAN-13, EAN-8, UPC-A and UPC-E (ISO/IEC 15420) and
   ITF-14 (ISO/IEC 16390) symbols from a GTIN, with no new dependencies.
   `EAN13`, `EAN8`, `UPCA`, `UPCE` and `ITF14` validate the check digit (and
@@ -26,6 +33,8 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ### Fixed
 
+- `ExpandUPCE` preserves number system 1 in an eight-digit UPC-E and
+  rejects unsupported number systems.
 - Apply check-digit validation to AI 03, the 13-digit GCN key in AI 255,
   and the 14-digit GTIN prefix in AI 8006 and AI 8026. Strict parsing,
   `Barcode.Validate` and encoding now reject incorrect check digits for
@@ -33,6 +42,8 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 - Preserve literal parentheses in raw element-string values. Bracket
   notation is detected only at the first AI after scanner cleaning and
   prefixes, so `10LOT(90)X` retains the lot value `LOT(90)X`.
+- `ParseDateWithOptions` now returns a zero `time.Time` for valid inputs
+  when `DateFormatRaw` is selected.
 
 ### Changed
 

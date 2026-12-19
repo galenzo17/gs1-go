@@ -107,7 +107,8 @@ type ParseOptions struct {
 	// EAN/UPC and ITF-14 carrier payloads), SSCC (00), GSIN (402), the GLN
 	// family (410-417), GSRN (8017, 8018) and the numeric prefix of GDTI
 	// (253), GCN (255) and GRAI (8003), plus the GTIN prefix of ITIP (8006,
-	// 8026). It is independent of ValidateAssociations and is disabled by default.
+	// 8026). It also checks the two check characters of AIs 8013 and 8014.
+	// It is independent of ValidateAssociations and is disabled by default.
 	ValidateCheckDigits bool
 }
 
@@ -364,8 +365,8 @@ func parseAIElements(data string, pos int, b *Barcode, checkDigits bool) (checkD
 }
 
 // Validate is the umbrella for all semantic Application Identifier checks,
-// including association rules and the check digits of every numeric GS1 key
-// listed under ParseOptions.ValidateCheckDigits.
+// including association rules and the checksums listed under
+// ParseOptions.ValidateCheckDigits.
 // It checks the current Elements without reparsing Raw. Association errors
 // take precedence over check-digit errors.
 func (b Barcode) Validate() error {
@@ -615,16 +616,11 @@ func validateBase64URL(segment string) error {
 	return nil
 }
 
-// inCSET82 reports whether c belongs to GS1 AI encodable character set 82
-// (GS1 General Specifications figure 7.11-1): digits, upper- and lowercase
-// letters, and !"%&'()*+,-./:;<=>?_.
-func inCSET82(c byte) bool {
-	switch {
-	case isDigit(c), isUpper(c), c >= 'a' && c <= 'z':
-		return true
-	}
-	return strings.IndexByte("!\"%&'()*+,-./:;<=>?_", c) >= 0
-}
+// CSET 82 in GS1 character-value order (General Specifications section 7.9).
+const cset82 = `!"%&'()*+,-./0123456789:;<=>?ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz`
+
+// inCSET82 reports whether c belongs to GS1 AI encodable character set 82.
+func inCSET82(c byte) bool { return strings.IndexByte(cset82, c) >= 0 }
 
 // inCharset reports whether c belongs to the dictionary character set t.
 // Set 82 is checked by Encode; the parser accepts any byte for X so that
