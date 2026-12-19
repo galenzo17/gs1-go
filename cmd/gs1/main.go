@@ -115,8 +115,8 @@ Commands:
            element string: SGTIN, SSCC, SGLN, GRAI and GIAI. Reads stdin
            line by line when EPC is omitted.
   gtin     Validate the check digit of a GTIN-8/12/13/14.
-  key      Validate the check digit of any numeric GS1 key (GTIN, SSCC, GLN,
-           GSIN, GSRN) and report the key types its length admits.
+  key      Validate a GTIN, SSCC, GLN, GSIN, GSRN or GMN and report every
+           key type whose length and checksum match.
   sscc     Build an 18-digit Serial Shipping Container Code.
   gtin13   Build a GTIN-13 from a company prefix and an item reference.
   gtin14   Build a case-level GTIN-14 from an indicator digit and a GTIN-13.
@@ -193,7 +193,7 @@ func runParse(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	fs.BoolVar(&opts.json, "json", false, "emit one JSON object per barcode")
 	fs.BoolVar(&opts.iso, "iso", false, "render date AIs (11, 12, 13, 15, 17) as ISO 8601")
 	fs.BoolVar(&opts.strict, "strict", false, "validate AI association rules")
-	fs.BoolVar(&opts.checkDigits, "check-digits", false, "validate GS1 key check digits (GTIN, SSCC, GLN, GSIN, GSRN, GDTI, GRAI)")
+	fs.BoolVar(&opts.checkDigits, "check-digits", false, "validate GS1 key check digits and the check character pairs of AIs 8013 and 8014")
 	fs.BoolVar(&opts.gtin8, "gtin8", false, "treat unprefixed eight-digit numeric input as a bare GTIN-8")
 	fs.StringVar(&opts.validate, "validate", "", "check required AIs for a regulator: anvisa, anmat, snfa, cofepris")
 	if err := fs.Parse(args); err != nil {

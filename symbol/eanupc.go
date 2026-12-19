@@ -77,7 +77,7 @@ func reverse7(p uint16) uint16 {
 // leading digit printed to the left of the symbol in the quiet zone, the
 // twelve others below the bars, and the three guard bar groups extended.
 // The check digit is validated.
-func EAN13(gtin string) (*Linear, error) {
+func EAN13(gtin string, opts ...EANOption) (*Linear, error) {
 	if err := checkGTIN("EAN-13", gtin, 13); err != nil {
 		return nil, err
 	}
@@ -100,12 +100,12 @@ func EAN13(gtin string) (*Linear, error) {
 		{3 + glyphIndent, y, gtin[1:7]},
 		{50 + glyphIndent, y, gtin[7:]},
 	}
-	return l, nil
+	return l.withOptions(opts)
 }
 
 // EAN8 encodes an 8-digit GTIN-8 as an EAN-8 symbol: 67 modules with four
 // digits printed below each half. The check digit is validated.
-func EAN8(gtin string) (*Linear, error) {
+func EAN8(gtin string, opts ...EANOption) (*Linear, error) {
 	if err := checkGTIN("EAN-8", gtin, 8); err != nil {
 		return nil, err
 	}
@@ -126,14 +126,14 @@ func EAN8(gtin string) (*Linear, error) {
 		{3 + glyphIndent, y, gtin[:4]},
 		{36 + glyphIndent, y, gtin[4:]},
 	}
-	return l, nil
+	return l.withOptions(opts)
 }
 
 // UPCA encodes a 12-digit GTIN-12 as a UPC-A symbol: 95 modules, the number
 // system digit printed to the left and the check digit to the right of the
 // symbol, the first and last symbol characters extended like the guard bars.
 // The check digit is validated.
-func UPCA(gtin string) (*Linear, error) {
+func UPCA(gtin string, opts ...EANOption) (*Linear, error) {
 	if err := checkGTIN("UPC-A", gtin, 12); err != nil {
 		return nil, err
 	}
@@ -156,7 +156,7 @@ func UPCA(gtin string) (*Linear, error) {
 		{50 + glyphIndent, y, gtin[6:11]},
 		{95 + 2, y, gtin[11:]},
 	}
-	return l, nil
+	return l.withOptions(opts)
 }
 
 // UPCE encodes a zero-suppressed UPC-E code as a UPC-E symbol: 51 modules,
@@ -173,7 +173,7 @@ func UPCA(gtin string) (*Linear, error) {
 // 4 the fourth cannot be 0, and when it is 5 to 9 the fifth cannot be 0,
 // because those UPC-A numbers compress to a different UPC-E. Codes that
 // break the rule still expand to a UPC-A, but no GS1 symbol carries them.
-func UPCE(upce string) (*Linear, error) {
+func UPCE(upce string, opts ...EANOption) (*Linear, error) {
 	if err := checkDigits("UPC-E", upce); err != nil {
 		return nil, err
 	}
@@ -218,7 +218,7 @@ func UPCE(upce string) (*Linear, error) {
 		{3 + glyphIndent, y, core},
 		{51 + 2, y, l.hri[7:]},
 	}
-	return l, nil
+	return l.withOptions(opts)
 }
 
 // checkUPCECore rejects six data digits that no UPC-A compresses to.

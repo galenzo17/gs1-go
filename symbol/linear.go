@@ -32,12 +32,13 @@ type Linear struct {
 	// the GS1 General Specifications require on each side of the bars.
 	QuietLeft, QuietRight int
 
-	mods   []bool
-	guards []span     // column ranges whose bars extend below Height
-	bearer bearerBars // ITF-14 bearer bars; zero for the other symbologies
-	hri    string
-	text   []textRun
-	fit    func(x float64) *Linear // rebuilds the symbol for an X-dimension in mm; nil for EAN/UPC
+	mods       []bool
+	guards     []span     // column ranges whose bars extend below Height
+	addOnStart int        // first column of a supplement, zero when absent
+	bearer     bearerBars // ITF-14 bearer bars; zero for the other symbologies
+	hri        string
+	text       []textRun
+	fit        func(x float64) *Linear // rebuilds the symbol for an X-dimension in mm; nil for EAN/UPC
 }
 
 // span is a half-open column range [start, end).
@@ -97,7 +98,8 @@ func (l *Linear) Dark(col int) bool {
 }
 
 // HRI returns the human readable interpretation printed with the symbol:
-// the digits the symbol encodes, check digit included.
+// the digits the symbol encodes, check digit included. A space separates an
+// EAN/UPC add-on from the main digits.
 func (l *Linear) HRI() string { return l.hri }
 
 // extended reports whether the bars in [start, end) are guard bars that
@@ -132,12 +134,15 @@ func (l *Linear) layout() (width, height int, rects []rect) {
 		for col+run < l.Modules && l.mods[col+run] {
 			run++
 		}
-		h := l.Height
-		if l.extended(col, col+run) {
-			h += guardExtension
+		top, bottom := y0, y0+l.Height
+		if l.addOnStart != 0 && col >= l.addOnStart {
+			top += glyphHeight + hriGap
+			bottom += guardExtension
+		} else if l.extended(col, col+run) {
+			bottom += guardExtension
 		}
-		rects = append(rects, rect{x0 + col, y0, run, h})
-		height = max(height, y0+h)
+		rects = append(rects, rect{x0 + col, top, run, bottom - top})
+		height = max(height, bottom)
 		col += run
 	}
 	if bh > 0 {
