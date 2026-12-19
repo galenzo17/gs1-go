@@ -126,3 +126,33 @@ func TestSymbolInvalidKeyKeepsFile(t *testing.T) {
 		t.Errorf("file = %q, %v; want it untouched", got, err)
 	}
 }
+
+// TestSymbolTerminator checks that every argument after "--" is positional,
+// and that a "--" given as the value of a flag is not a terminator.
+func TestSymbolTerminator(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "out.png")
+	tests := []struct {
+		name     string
+		args     []string
+		wantCode int
+		wantErr  string
+	}{
+		{"key only", []string{"ean13", "-scale", "2", "--", "4006381333931"}, 0, ""},
+		{"after the key", []string{"ean13", "4006381333931", "--"}, 0, ""},
+		{"flags after it", []string{"ean13", "--", "4006381333931", "-o", path}, 2, "usage: gs1 ean13"},
+		{"as a flag value", []string{"ean13", "-o", "--", "4006381333931", "-scale", "4"}, 2, `the format of "--"`},
+		{"flag after a flag value", []string{"ean13", "-o", "--", "4006381333931", "-scale", "0"}, 2, "-scale must be between 1 and 100"},
+		{"missing flag value", []string{"ean13", "4006381333931", "-o"}, 2, "flag needs an argument"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			code, _, errOut := exec(t, "", tc.args...)
+			if code != tc.wantCode || !strings.Contains(errOut, tc.wantErr) {
+				t.Errorf("exit %d, stderr %q; want exit %d and %q", code, errOut, tc.wantCode, tc.wantErr)
+			}
+		})
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Errorf("Stat = %v; want no file written", err)
+	}
+}

@@ -91,24 +91,37 @@ func runSymbol(command string, args []string, stdout, stderr io.Writer) int {
 }
 
 // parseInterspersed parses flags placed anywhere among the positional
-// arguments, which it returns; the flag package stops at the first one.
+// arguments, which it returns; the flag package stops at the first one. It
+// feeds fs one flag at a time, because fs.Parse does not report whether it
+// stopped at a "--" terminator. Every flag of fs must take a value.
 func parseInterspersed(fs *flag.FlagSet, args []string) ([]string, error) {
 	var positional []string
-	for {
-		if err := fs.Parse(args); err != nil {
+	for len(args) > 0 {
+		arg := args[0]
+		if arg == "--" {
+			return append(positional, args[1:]...), nil
+		}
+		if len(arg) < 2 || arg[0] != '-' {
+			positional = append(positional, arg)
+			args = args[1:]
+			continue
+		}
+		n := 1
+		if !strings.Contains(arg, "=") && len(args) > 1 {
+			n = 2 // the value is the next argument, even if it is "--"
+		}
+		if err := fs.Parse(args[:n]); err != nil {
 			return nil, err
 		}
-		if fs.NArg() == 0 {
-			return positional, nil
-		}
-		positional = append(positional, fs.Arg(0))
-		args = fs.Args()[1:]
+		args = args[n:]
 	}
+	return positional, nil
 }
 
 // writeSymbol writes l to path in the format of ext, or as SVG to stdout
 // when path is empty. The symbol is rendered before the file is created, so
-// a failure never leaves a partial image behind.
+// a rendering error leaves an existing file untouched; an I/O error while
+// writing does not.
 func writeSymbol(l *symbol.Linear, scale int, path, ext string, stdout io.Writer) error {
 	if path == "" {
 		_, err := io.WriteString(stdout, l.SVG(scale))
