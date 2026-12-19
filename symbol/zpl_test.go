@@ -134,3 +134,24 @@ func TestZPLErrors(t *testing.T) {
 		})
 	}
 }
+
+// TestZPLAddOn checks that an add-on is reported rather than left out of the
+// printed symbol.
+func TestZPLAddOn(t *testing.T) {
+	for name, build := range map[string]func() (*Linear, error){
+		"EAN-13": func() (*Linear, error) { return EAN13("9771234567003", WithAddOn("12")) },
+		"EAN-8":  func() (*Linear, error) { return EAN8("96385074", WithAddOn("12")) },
+		"UPC-A":  func() (*Linear, error) { return UPCA("036000291452", WithAddOn("52495")) },
+		"UPC-E":  func() (*Linear, error) { return UPCE("0123456", WithAddOn("52495")) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			l, err := build()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got, err := l.ZPL(ZPLOptions{}); got != "" || !errors.Is(err, gs1.ErrInvalidData) {
+				t.Errorf("ZPL = %q, %v; want ErrInvalidData", got, err)
+			}
+		})
+	}
+}

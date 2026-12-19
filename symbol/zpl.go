@@ -41,7 +41,8 @@ const (
 // a text field below them.
 //
 // ^B9 only supports number system 0, so a UPC-E symbol with number system 1
-// returns an error wrapping gs1.ErrInvalidData, as do options out of range.
+// returns an error wrapping gs1.ErrInvalidData, as do options out of range
+// and symbols with an add-on, which these commands do not draw.
 func (l *Linear) ZPL(opts ZPLOptions) (string, error) {
 	w := opts.ModuleWidth
 	if w == 0 {
