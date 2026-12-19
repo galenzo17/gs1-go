@@ -45,12 +45,12 @@ func readGoldenCases(t *testing.T) []goldenCase {
 // TestLinearGolden compares every symbol with the module row zint produces
 // for the same data.
 func TestLinearGolden(t *testing.T) {
-	build := map[string]func(string) (*Linear, error){
+	build := map[string]func(string, ...EANOption) (*Linear, error){
 		"ean13": EAN13,
 		"ean8":  EAN8,
 		"upca":  UPCA,
 		"upce":  UPCE,
-		"itf14": func(s string) (*Linear, error) { return ITF14(s, ITF14Options{}) },
+		"itf14": func(s string, _ ...EANOption) (*Linear, error) { return ITF14(s, ITF14Options{}) },
 	}
 	cases := readGoldenCases(t)
 	if len(cases) < 50 {
@@ -62,12 +62,16 @@ func TestLinearGolden(t *testing.T) {
 			t.Fatalf("unknown symbology %q", c.sym)
 		}
 		t.Run(c.sym+"/"+c.data, func(t *testing.T) {
-			data := c.data
+			data, addOn, hasAddOn := strings.Cut(c.data, "+")
+			var opts []EANOption
+			if hasAddOn {
+				opts = []EANOption{WithAddOn(addOn)}
+			}
 			if c.sym == "itf14" {
 				// zint derives the ITF-14 check digit from thirteen digits.
 				data = withCheck(t, data)
 			}
-			l, err := fn(data)
+			l, err := fn(data, opts...)
 			if err != nil {
 				t.Fatal(err)
 			}

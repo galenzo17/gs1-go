@@ -168,7 +168,8 @@ func ValidateCheckDigit(key string) error {
 
 // ExpandUPCE expands a 6-digit UPC-E code (without check digit) or an
 // 8-digit UPC-E (with number system and check digit) to a 12-digit UPC-A.
-// The input must be 6 or 8 digits.
+// Six digits assume number system 0. The eight-digit form preserves number
+// system 0 or 1 and recomputes the check digit of the expanded UPC-A.
 func ExpandUPCE(upce string) (string, error) {
 	for i := 0; i < len(upce); i++ {
 		if upce[i] < '0' || upce[i] > '9' {
@@ -176,10 +177,14 @@ func ExpandUPCE(upce string) (string, error) {
 		}
 	}
 
+	numberSystem := "0"
 	var digits string
 	switch len(upce) {
 	case 8:
-		// Format: NS + 6 digits + check. Extract the 6 core digits.
+		if upce[0] != '0' && upce[0] != '1' {
+			return "", fmt.Errorf("%w: UPC-E number system must be 0 or 1, got %c", ErrInvalidData, upce[0])
+		}
+		numberSystem = upce[:1]
 		digits = upce[1:7]
 	case 6:
 		digits = upce
@@ -187,21 +192,19 @@ func ExpandUPCE(upce string) (string, error) {
 		return "", fmt.Errorf("%w: UPC-E must be 6 or 8 digits, got %d", ErrInvalidData, len(upce))
 	}
 
-	// UPC-E to UPC-A expansion rules based on last digit of the 6-digit code.
-	// Given digits d1..d6, expand to number system 0 + manufacturer(5) + product(5).
-	var expanded string
+	// The last digit determines where to restore the suppressed zeros.
+	var partial string
 	switch digits[5] {
 	case '0', '1', '2':
-		expanded = "0" + string(digits[0:2]) + string(digits[5]) + "0000" + string(digits[2:5])
+		partial = numberSystem + digits[:2] + digits[5:] + "0000" + digits[2:5]
 	case '3':
-		expanded = "0" + string(digits[0:3]) + "00000" + string(digits[3:5])
+		partial = numberSystem + digits[:3] + "00000" + digits[3:5]
 	case '4':
-		expanded = "0" + string(digits[0:4]) + "00000" + string(digits[4:5])
+		partial = numberSystem + digits[:4] + "00000" + digits[4:5]
 	default: // 5-9
-		expanded = "0" + string(digits[0:5]) + "0000" + string(digits[5])
+		partial = numberSystem + digits[:5] + "0000" + digits[5:]
 	}
 
-	partial := expanded
 	check, _ := ComputeGTINCheckDigit(partial)
 	return partial + string(check), nil
 }
