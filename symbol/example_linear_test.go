@@ -56,3 +56,21 @@ func ExampleLinear_SVG() {
 	fmt.Println(header)
 	// Output: <svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="243" height="189" viewBox="0 0 243 189" shape-rendering="crispEdges">
 }
+
+// ExampleLinear_Resolve sizes a symbol for a 300 dpi printer, whose dots are
+// 0.0847 mm wide.
+func ExampleLinear_Resolve() {
+	l, err := symbol.EAN13("4006381333931")
+	if err != nil {
+		fmt.Println("error:", err)
+		return
+	}
+	s, err := l.Resolve(symbol.Physical{XDimensionMM: 0.35, DPI: 300})
+	if err != nil {
+		fmt.Println("error:", err)
+		return
+	}
+	w, h := s.SizeMM()
+	fmt.Printf("X = %.3f mm (%d dots), %.2f x %.2f mm\n", s.XDimensionMM, s.DotsPerX, w, h)
+	// Output: X = 0.339 mm (4 dots), 38.27 x 26.42 mm
+}

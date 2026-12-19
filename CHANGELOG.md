@@ -20,6 +20,10 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
   result. Every symbol is compared module for module with zint golden data,
   read back by a test-only decoder with fuzz targets, and `make
   verify-symbol` decodes rendered PNGs with zxing-cpp outside the module.
+- `symbol.Linear.Resolve` sizes a symbol from an X-dimension in millimeters
+  and a printer resolution. It rounds down to whole dots, rejects sizes
+  outside the GS1 limits, applies the minimum bar heights and renders SVG in
+  millimeters. `ITF14Options.Ratio` adds the GS1 target ratio of 2.5:1 (#59).
 
 ### Fixed
 

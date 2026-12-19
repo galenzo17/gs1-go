@@ -27,8 +27,8 @@ var digitGlyphs = [10][glyphHeight]uint8{
 
 // glyphRects appends the dark rectangles of the glyph for c, one per
 // horizontal run of set bits in each row, with the glyph's top-left corner
-// at (x, y). Characters other than digits draw nothing.
-func glyphRects(rects []rect, c byte, x, y int) []rect {
+// at (x, y) and each of its dots unit modules wide. Characters other than digits draw nothing.
+func glyphRects(rects []rect, c byte, x, y, unit int) []rect {
 	if c < '0' || c > '9' {
 		return rects
 	}
@@ -42,7 +42,7 @@ func glyphRects(rects []rect, c byte, x, y int) []rect {
 			for col+run < glyphWidth && bits&(1<<(glyphWidth-1-col-run)) != 0 {
 				run++
 			}
-			rects = append(rects, rect{x + col, y + row, run, 1})
+			rects = append(rects, rect{x + col*unit, y + row*unit, run * unit, unit})
 			col += run
 		}
 	}

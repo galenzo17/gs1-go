@@ -18,6 +18,10 @@ type Linear struct {
 	// Symbology is the symbol type: "EAN-13", "EAN-8", "UPC-A", "UPC-E" or
 	// "ITF-14".
 	Symbology string
+	// ModulesPerX is the number of modules in one X-dimension, the width of
+	// the narrowest bar: 1, or 2 for an ITF-14 with Ratio2_5, whose wide bars
+	// are five half-X modules. Every dimension below is in modules.
+	ModulesPerX int
 	// Modules is the width of the bar pattern in modules, quiet zones
 	// excluded.
 	Modules int
@@ -33,6 +37,7 @@ type Linear struct {
 	bearer bearerBars // ITF-14 bearer bars; zero for the other symbologies
 	hri    string
 	text   []textRun
+	fit    func(x float64) *Linear // rebuilds the symbol for an X-dimension in mm; nil for EAN/UPC
 }
 
 // span is a half-open column range [start, end).
@@ -59,7 +64,7 @@ const (
 )
 
 func newLinear(symbology string, height, quietLeft, quietRight int) *Linear {
-	return &Linear{Symbology: symbology, Height: height, QuietLeft: quietLeft, QuietRight: quietRight}
+	return &Linear{Symbology: symbology, ModulesPerX: 1, Height: height, QuietLeft: quietLeft, QuietRight: quietRight}
 }
 
 // bar appends n dark modules and space appends n light modules.
@@ -143,9 +148,9 @@ func (l *Linear) layout() (width, height int, rects []rect) {
 	}
 	for _, t := range l.text {
 		for i := 0; i < len(t.text); i++ {
-			rects = glyphRects(rects, t.text[i], x0+t.x+i*glyphPitch, y0+t.y)
+			rects = glyphRects(rects, t.text[i], x0+t.x+i*glyphPitch*l.ModulesPerX, y0+t.y, l.ModulesPerX)
 		}
-		height = max(height, y0+t.y+glyphHeight)
+		height = max(height, y0+t.y+glyphHeight*l.ModulesPerX)
 	}
 	return width, height, rects
 }
@@ -189,16 +194,21 @@ func (l *Linear) PNG(w io.Writer, scale int) error {
 // is a white background rectangle and a single black path with one subpath
 // per bar, bearer bar and glyph stroke.
 func (l *Linear) SVG(scale int) string {
-	scale = clampScale(scale)
+	w, h := l.Size(scale)
+	return l.svg(clampScale(scale), strconv.Itoa(w), strconv.Itoa(h))
+}
+
+// svg writes the SVG document with the given width and height attributes.
+func (l *Linear) svg(scale int, widthAttr, heightAttr string) string {
 	w, h, rects := l.layout()
 	width, height := w*scale, h*scale
 
 	var b strings.Builder
 	b.Grow(256 + 32*len(rects))
 	b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="`)
-	b.WriteString(strconv.Itoa(width))
+	b.WriteString(widthAttr)
 	b.WriteString(`" height="`)
-	b.WriteString(strconv.Itoa(height))
+	b.WriteString(heightAttr)
 	b.WriteString(`" viewBox="0 0 `)
 	b.WriteString(strconv.Itoa(width))
 	b.WriteByte(' ')
