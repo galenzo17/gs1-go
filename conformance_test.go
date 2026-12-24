@@ -340,7 +340,7 @@ func loadDictionaryVectors(t *testing.T) []conformanceVector {
 // isGS1SymbologyInput reports whether scan data starts with a symbology
 // identifier that carries GS1 AI data and that this package recognizes.
 func isGS1SymbologyInput(s string) bool {
-	for _, id := range []string{"]C1", "]d2", "]Q3", "]e0", "]J1", "]E0", "]E4", "]E1", "]E2", "]I1", "]I2"} {
+	for _, id := range []string{"]C1", "]d2", "]Q3", "]e0", "]J1", "]E0", "]E4", "]E1", "]E2", "]E3", "]I1", "]I2"} {
 		if strings.HasPrefix(s, id) {
 			return true
 		}

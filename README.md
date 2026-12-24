@@ -390,7 +390,12 @@ differs from the dictionary.
 | Bare GTIN (EAN-13, UPC-A, GTIN-14) | `7800038041425` → AI 01, zero-padded to 14 |
 | Bare GTIN-8 | Requires `ParseOptions{AssumeBareGTIN8: true}` |
 
-After scanner cleaning and recognized prefixes, a leading `(` selects
+For combined `]E3` scans, the parser expects 13 digits followed immediately
+by a two- or five-digit add-on. For example, `]E3400638133393112` yields
+GTIN `04006381333931` under AI (01). The add-on `12` stays in `Barcode.Raw`.
+Optional check-digit validation applies to the main GTIN.
+
+For AI element strings, after scanner cleaning and recognized prefixes, a leading `(` selects
 bracket notation for the whole input. Raw element strings preserve literal
 parentheses in values: `10LOT(90)X` is one AI 10 with value `LOT(90)X`.
 Use FNC1 to separate variable-length raw fields, rather than switching to

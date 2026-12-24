@@ -9,6 +9,9 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ### Added
 
+- Parse combined `]E3` scans with a two- or five-digit add-on. AI (01)
+  identifies the main item and `Barcode.Raw` retains the complete scan (#60).
+
 - `ValidateGMN` and `KeyGMN` for Global Model Numbers. Check-digit validation
   and encoding now verify both check characters of AIs 8013 and 8014 (#61).
 
