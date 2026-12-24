@@ -9,6 +9,9 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ### Added
 
+- Parse combined `]E3` scans with a two- or five-digit add-on. AI (01)
+  identifies the main item and `Barcode.Raw` retains the complete scan (#60).
+
 - `ValidateGMN` and `KeyGMN` for Global Model Numbers. Check-digit validation
   and encoding now verify both check characters of AIs 8013 and 8014 (#61).
 
@@ -27,6 +30,9 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
   result. Every symbol is compared module for module with zint golden data,
   read back by a test-only decoder with fuzz targets, and `make
   verify-symbol` decodes rendered PNGs with zxing-cpp outside the module.
+- `gs1 ean13`, `ean8`, `upca`, `upce` and `itf14` render those symbols from
+  the command line as PNG or SVG, and the WebAssembly functions of the same
+  names return the SVG with its size and digits (#57).
 - `symbol.Linear.ZPL` emits the native ZPL II fields of each symbol (`^BE`,
   `^B8`, `^BU`, `^B9` and `^B2` with `^GB` bearer bars), so Zebra printers
   draw the bars at their own dot pitch (#58).

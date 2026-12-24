@@ -26,6 +26,10 @@ try {
   assert.equal(gs1.validateGTIN("04150000021126"), true);
   assert.equal(gs1.validateRegulatory("0104150000021126172506301012345", "cofepris"), null);
 
+  const ean13 = gs1.ean13("4006381333931", { scale: 3 });
+  assert.match(ean13.svg, /^<svg /);
+  assert.deepEqual([ean13.width, ean13.height, ean13.hri], [339, 231, "4006381333931"]);
+
   // An explicit URL keeps working for custom hosting.
   const again = await loadGS1(new URL("./gs1.wasm", import.meta.url));
   assert.equal(typeof again.parse, "function");
