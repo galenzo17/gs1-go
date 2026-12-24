@@ -41,8 +41,14 @@ const (
 // a text field below them.
 //
 // ^B9 only supports number system 0, so a UPC-E symbol with number system 1
-// returns an error wrapping gs1.ErrInvalidData, as do options out of range
-// and symbols with an add-on, which these commands do not draw.
+// returns an error wrapping gs1.ErrInvalidData, as do options out of range,
+// placements that extend beyond the 32000-dot ZPL limit and symbols with an
+// add-on, which these commands do not draw.
+//
+// The ^BY command in the result also sets the module width and ratio for
+// every later bar code field on the label. A field placed after this one
+// that relies on the printer default, such as a GS1-128 ^BC from
+// gs1.EncodeZPL, must set its own ^BY.
 func (l *Linear) ZPL(opts ZPLOptions) (string, error) {
 	w := opts.ModuleWidth
 	if w == 0 {
@@ -54,10 +60,27 @@ func (l *Linear) ZPL(opts ZPLOptions) (string, error) {
 	if opts.X < 0 || opts.X > zplMaxDots || opts.Y < 0 || opts.Y > zplMaxDots {
 		return "", fmt.Errorf("%w: ZPL position %d,%d is outside 0 to %d dots", gs1.ErrInvalidData, opts.X, opts.Y, zplMaxDots)
 	}
+	tooLarge := fmt.Errorf("%w: ZPL symbol extends beyond %d dots", gs1.ErrInvalidData, zplMaxDots)
+	// No dimension alone may exceed the limit, so that the sums in layout
+	// and below cannot overflow.
+	bh := l.bearer.horizontal
+	if l.Height > zplMaxDots || bh > zplMaxDots || l.bearer.vertical > zplMaxDots {
+		return "", tooLarge
+	}
 	width, height, _ := l.layout()
+	if l.Symbology == "ITF-14" {
+		// The digits are a ZPL text field with a minimum font height, not
+		// the glyphs of layout.
+		height = 2*bh + l.Height
+	}
 	// Compared in modules, so that no product can overflow.
 	if width > (zplMaxDots-opts.X)/w || height > (zplMaxDots-opts.Y)/w {
-		return "", fmt.Errorf("%w: ZPL symbol extends beyond %d dots", gs1.ErrInvalidData, zplMaxDots)
+		return "", tooLarge
+	}
+	font := max(glyphHeight*w, zplMinFont)
+	textY := opts.Y + (2*bh+l.Height+hriGap)*w
+	if l.Symbology == "ITF-14" && !opts.HideHRI && textY > zplMaxDots-font {
+		return "", tooLarge
 	}
 	command, data, err := l.zplField()
 	if err != nil {
@@ -75,8 +98,6 @@ func (l *Linear) ZPL(opts ZPLOptions) (string, error) {
 	fmt.Fprintf(&b, "^FO%d,%d^BY%d,%d^%sN,%d,N,N,N^FD%s^FS\n", x, y, w, itf14Wide, command, l.Height*w, data)
 	l.zplBearer(&b, opts.X, opts.Y, width*w, w)
 	if !opts.HideHRI {
-		font := max(glyphHeight*w, zplMinFont)
-		textY := y + (l.Height+l.bearer.horizontal+hriGap)*w
 		fmt.Fprintf(&b, "^FO%d,%d^A0N,%d^FB%d,1,0,C^FD%s^FS\n", opts.X, textY, font, width*w, l.hri)
 	}
 	return b.String(), nil

@@ -122,6 +122,9 @@ func TestZPLErrors(t *testing.T) {
 		{"position out of range", ean, ZPLOptions{Y: math.MaxInt}},
 		{"runs off the range", ean, ZPLOptions{X: zplMaxDots - 10}},
 		{"too high", must(ITF14("10614141000019", ITF14Options{Height: 20000})), ZPLOptions{}},
+		{"height that overflows layout", must(ITF14("10614141000019", ITF14Options{Height: math.MaxInt})), ZPLOptions{}},
+		{"bearer that overflows layout", must(ITF14("10614141000019", ITF14Options{Bearer: BearerFrame, BearerWidth: math.MaxInt / 2})), ZPLOptions{}},
+		{"ITF-14 digits below the range", must(ITF14("10614141000019", ITF14Options{})), ZPLOptions{ModuleWidth: 1, Y: 31956}},
 		{"UPC-E number system 1", must(UPCE("11234562")), ZPLOptions{}},
 		{"data the command cannot carry", &other, ZPLOptions{}},
 		{"zero Linear", &Linear{}, ZPLOptions{}},
@@ -153,5 +156,26 @@ func TestZPLAddOn(t *testing.T) {
 				t.Errorf("ZPL = %q, %v; want ErrInvalidData", got, err)
 			}
 		})
+	}
+}
+
+// TestZPLITF14Bottom checks the last placements that keep the ITF-14 digits,
+// or the bearer bar when they are hidden, within the ZPL range.
+func TestZPLITF14Bottom(t *testing.T) {
+	l, err := ITF14("10614141000019", ITF14Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, opts := range []ZPLOptions{
+		{ModuleWidth: 1, Y: 31953},
+		{ModuleWidth: 1, Y: 31956, HideHRI: true},
+		{ModuleWidth: 1, Y: zplMaxDots - 36, HideHRI: true},
+	} {
+		if _, err := l.ZPL(opts); err != nil {
+			t.Errorf("ZPL(%+v): %v", opts, err)
+		}
+	}
+	if _, err := l.ZPL(ZPLOptions{ModuleWidth: 1, Y: zplMaxDots - 35, HideHRI: true}); !errors.Is(err, gs1.ErrInvalidData) {
+		t.Errorf("ZPL below the range with hidden digits: got %v, want ErrInvalidData", err)
 	}
 }
