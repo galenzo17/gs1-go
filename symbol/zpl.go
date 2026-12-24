@@ -54,34 +54,11 @@ func (l *Linear) ZPL(opts ZPLOptions) (string, error) {
 	if w == 0 {
 		w = zplDefaultModule
 	}
-	if w < 1 || w > zplMaxModule {
-		return "", fmt.Errorf("%w: ZPL module width must be 1 to %d dots, got %d", gs1.ErrInvalidData, zplMaxModule, w)
-	}
-	if opts.X < 0 || opts.X > zplMaxDots || opts.Y < 0 || opts.Y > zplMaxDots {
-		return "", fmt.Errorf("%w: ZPL position %d,%d is outside 0 to %d dots", gs1.ErrInvalidData, opts.X, opts.Y, zplMaxDots)
-	}
-	tooLarge := fmt.Errorf("%w: ZPL symbol extends beyond %d dots", gs1.ErrInvalidData, zplMaxDots)
-	// No dimension alone may exceed the limit, so that the sums in layout
-	// and below cannot overflow.
-	bh := l.bearer.horizontal
-	if l.Height > zplMaxDots || bh > zplMaxDots || l.bearer.vertical > zplMaxDots {
-		return "", tooLarge
-	}
-	width, height, _ := l.layout()
-	if l.Symbology == "ITF-14" {
-		// The digits are a ZPL text field with a minimum font height, not
-		// the glyphs of layout.
-		height = 2*bh + l.Height
-	}
-	// Compared in modules, so that no product can overflow.
-	if width > (zplMaxDots-opts.X)/w || height > (zplMaxDots-opts.Y)/w {
-		return "", tooLarge
+	width, err := l.zplCheck(opts, w)
+	if err != nil {
+		return "", err
 	}
 	font := max(glyphHeight*w, zplMinFont)
-	textY := opts.Y + (2*bh+l.Height+hriGap)*w
-	if l.Symbology == "ITF-14" && !opts.HideHRI && textY > zplMaxDots-font {
-		return "", tooLarge
-	}
 	command, data, err := l.zplField()
 	if err != nil {
 		return "", err
@@ -98,9 +75,51 @@ func (l *Linear) ZPL(opts ZPLOptions) (string, error) {
 	fmt.Fprintf(&b, "^FO%d,%d^BY%d,%d^%sN,%d,N,N,N^FD%s^FS\n", x, y, w, itf14Wide, command, l.Height*w, data)
 	l.zplBearer(&b, opts.X, opts.Y, width*w, w)
 	if !opts.HideHRI {
+		textY := y + (l.Height+l.bearer.horizontal+hriGap)*w
 		fmt.Fprintf(&b, "^FO%d,%d^A0N,%d^FB%d,1,0,C^FD%s^FS\n", opts.X, textY, font, width*w, l.hri)
 	}
 	return b.String(), nil
+}
+
+// zplCheck validates the options and returns the symbol width in modules.
+func (l *Linear) zplCheck(opts ZPLOptions, w int) (int, error) {
+	if w < 1 || w > zplMaxModule {
+		return 0, fmt.Errorf("%w: ZPL module width must be 1 to %d dots, got %d", gs1.ErrInvalidData, zplMaxModule, w)
+	}
+	if opts.X < 0 || opts.X > zplMaxDots || opts.Y < 0 || opts.Y > zplMaxDots {
+		return 0, fmt.Errorf("%w: ZPL position %d,%d is outside 0 to %d dots", gs1.ErrInvalidData, opts.X, opts.Y, zplMaxDots)
+	}
+	return l.zplFit(opts, w)
+}
+
+// zplFit returns the symbol width in modules, or an error if a field ZPL
+// emits would extend beyond the 32000-dot range of the printer.
+func (l *Linear) zplFit(opts ZPLOptions, w int) (int, error) {
+	tooLarge := fmt.Errorf("%w: ZPL symbol extends beyond %d dots", gs1.ErrInvalidData, zplMaxDots)
+	// No dimension alone may exceed the limit, so that the sums in layout
+	// and below cannot overflow.
+	bh := l.bearer.horizontal
+	if l.Height > zplMaxDots || bh > zplMaxDots || l.bearer.vertical > zplMaxDots {
+		return 0, tooLarge
+	}
+	width, height, _ := l.layout()
+	itf := l.Symbology == "ITF-14"
+	if itf {
+		// The digits are a ZPL text field with a minimum font height, not
+		// the glyphs of layout.
+		height = 2*bh + l.Height
+	}
+	// Compared in modules, so that no product can overflow.
+	if width > (zplMaxDots-opts.X)/w || height > (zplMaxDots-opts.Y)/w {
+		return 0, tooLarge
+	}
+	if itf && !opts.HideHRI {
+		textY := opts.Y + (height+hriGap)*w
+		if textY > zplMaxDots-max(glyphHeight*w, zplMinFont) {
+			return 0, tooLarge
+		}
+	}
+	return width, nil
 }
 
 // zplBearer draws the bearer bars at (x, y): two solid bars, or a box whose
