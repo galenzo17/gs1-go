@@ -267,6 +267,16 @@ reaches `Encode` and fails as `ErrUnknownAI`.
 `EncodeZPL` writes every FNC1 as the Code 128 invocation code `>8` and a
 literal `>` as `><`, for the `^BC` command in automatic mode. GS1 DataMatrix
 (`^BX`) uses a different FNC1 escape and is not covered.
+
+EAN/UPC and ITF-14 symbols have their own ZPL commands. `Linear.ZPL` in the
+`symbol` package emits them, so the printer draws the bars instead of
+receiving a bitmap:
+
+```go
+l, err := symbol.EAN13("4006381333931")
+fields, err := l.ZPL(symbol.ZPLOptions{ModuleWidth: 3, X: 40, Y: 40})
+// ^FO73,40^BY3^BEN,207,Y,N^FD400638133393^FS   (goes between ^XA and ^XZ)
+```
 ### RFID tags (EPC)
 
 RFID reads land in the same `Barcode` shape as barcode scans. `ParseEPC`
