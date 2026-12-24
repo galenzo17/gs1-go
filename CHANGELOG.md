@@ -36,6 +36,9 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ### Fixed
 
+- Bracket notation is never read as a bare GTIN. `(91)1234567897` now
+  yields AI 91 instead of GTIN `00911234567897`, so the HRI of a parsed
+  element string parses back to the same elements (#77).
 - `ExpandUPCE` preserves number system 1 in an eight-digit UPC-E and
   rejects unsupported number systems.
 - Apply check-digit validation to AI 03, the 13-digit GCN key in AI 255,
