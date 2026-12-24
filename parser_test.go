@@ -418,7 +418,8 @@ func TestSymbologyAndRetailCarriers(t *testing.T) {
 		{name: "UPC-E", input: "]E000123457", wantSym: SymEANUPC, wantGTIN: "00001234000057"},
 		{name: "ITF-14", input: "]I012345678901231", wantSym: SymITF14, wantGTIN: "12345678901231"},
 		{name: "ITF-14 stripped check", input: "]I20123456789012", wantSym: SymITF14, wantGTIN: "01234567890128"},
-		{name: "unsupported EAN/UPC variant", input: "]E3401234567890112", wantSym: SymEANUPC, wantErr: true},
+		{name: "EAN-13 with add-on", input: "]E3401234567890112", wantSym: SymEANUPC, wantGTIN: "04012345678901"},
+		{name: "unsupported EAN/UPC variant", input: "]E5401234567890112", wantSym: SymEANUPC, wantErr: true},
 		{name: "bare EAN-8 rejected", input: "89312345", wantSym: SymUnknown, wantErr: true},
 		{name: "bare EAN-8 opt-in", input: "89312345", options: ParseOptions{AssumeBareGTIN8: true}, wantSym: SymUnknown, wantGTIN: "00000089312345"},
 	}
@@ -923,5 +924,40 @@ func TestTwelveDigitInputIsBareGTINWhenAIDataCannotFit(t *testing.T) {
 	b, err = Parse("1012345678901")
 	if err != nil || len(b.Elements) != 1 || b.Elements[0].AI != "10" {
 		t.Errorf("Parse(13 digits with plausible AI 10) = %+v, %v, want AI data", b.Elements, err)
+	}
+}
+
+func TestCombinedEANUPC(t *testing.T) {
+	strict := ParseOptions{ValidateCheckDigits: true}
+	for _, tc := range []struct{ input, gtin string }{
+		{"]E3400638133393112", "04006381333931"},
+		{"]E3977123456700352495", "09771234567003"},
+		{"]E3003600029145200123", "00036000291452"},
+		{"\x1D]E3001234500006504\r\n", "00012345000065"},
+	} {
+		b, err := ParseWithOptions(tc.input, strict)
+		if err != nil {
+			t.Fatalf("ParseWithOptions(%q): %v", tc.input, err)
+		}
+		if b.Raw != tc.input || b.Symbology != SymEANUPC || len(b.Elements) != 1 || b.GTIN() != tc.gtin {
+			t.Errorf("ParseWithOptions(%q) = %+v, want GTIN %s and original scan", tc.input, b, tc.gtin)
+		}
+	}
+
+	for _, payload := range []string{
+		"9638507405", "4006381333931", "40063813339311", "4006381333931123",
+		"40063813339311234", "4006381333931123456", "40063813339311X", "(4006381333931)12",
+	} {
+		if _, err := Parse("]E3" + payload); !errors.Is(err, ErrInvalidData) {
+			t.Errorf("]E3%s: got %v, want ErrInvalidData", payload, err)
+		}
+	}
+
+	const bad = "]E3400638133393212"
+	if _, err := Parse(bad); err != nil {
+		t.Errorf("lenient Parse: %v", err)
+	}
+	if _, err := ParseWithOptions(bad, strict); !errors.Is(err, ErrInvalidCheckDigit) {
+		t.Errorf("strict Parse: got %v, want ErrInvalidCheckDigit", err)
 	}
 }

@@ -123,6 +123,8 @@ jobs:
       - run: cp LICENSE wasm/
       - name: Loader resolves the binary next to itself
         run: node wasm/package.test.mjs
+      - name: Rendered symbols match the Go output
+        run: node wasm/symbol.test.mjs
       - name: Package contains exactly the published files
         run: cd wasm && npm pack --dry-run --json | node pack-check.mjs
 

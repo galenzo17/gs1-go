@@ -482,9 +482,20 @@ func parseCarrierPayload(data string, sym Symbology, code byte) (string, bool, e
 		return variableCarrierPayload(data)
 	case '1', '2':
 		return variableCarrierPayload(data)
+	case '3':
+		return combinedEANUPC(data)
 	default:
 		return "", false, fmt.Errorf("%w: unsupported EAN/UPC symbology ]E%c", ErrInvalidData, code)
 	}
+}
+
+// A combined packet has 13 main digits and a two- or five-digit
+// supplement. Only the main digits identify the trade item.
+func combinedEANUPC(data string) (string, bool, error) {
+	if len(data) != 15 && len(data) != 18 {
+		return "", false, fmt.Errorf("%w: ]E3 payload must be 15 or 18 digits", ErrInvalidData)
+	}
+	return padGTIN(data[:13]), true, nil
 }
 
 func fixedCarrierPayload(data string, length int, name string) (string, bool, error) {
@@ -668,7 +679,11 @@ func isZeros(s string) bool {
 // to raw AI string with FNC1 separators between fields. Only a leading
 // bracket after scanner prefixes selects this format for the whole input.
 func stripBracketNotation(input string) string {
-	pos, _, _ := skipPrefix(input)
+	pos, sym, code := skipPrefix(input)
+	if sym == SymEANUPC && code == '3' {
+		// The combined EAN/UPC packet has no bracketed AIs.
+		return input
+	}
 	for pos < len(input) && input[pos] == byte(fnc1) {
 		pos++
 	}

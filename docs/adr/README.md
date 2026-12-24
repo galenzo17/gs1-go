@@ -22,3 +22,4 @@ supersedes it.
 | [0012](0012-bracket-notation-detection.md) | Detect bracket notation at the start of the element string | Proposed |
 | [0013](0013-check-character-pairs.md) | Validate GS1 check character pairs | Proposed |
 | [0014](0014-ean-upc-addons.md) | EAN/UPC add-on symbols | Proposed |
+| [0015](0015-combined-ean-upc.md) | Parse combined EAN/UPC scans | Proposed |
