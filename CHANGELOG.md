@@ -33,6 +33,10 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 - `gs1 ean13`, `ean8`, `upca`, `upce` and `itf14` render those symbols from
   the command line as PNG or SVG, and the WebAssembly functions of the same
   names return the SVG with its size and digits (#57).
+- `symbol.Linear.Resolve` sizes a symbol from an X-dimension in millimeters
+  and a printer resolution. It rounds down to whole dots, rejects sizes
+  outside the GS1 limits, applies the minimum bar heights and renders SVG in
+  millimeters. `ITF14Options.Ratio` adds the GS1 target ratio of 2.5:1 (#59).
 
 ### Fixed
 

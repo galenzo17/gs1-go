@@ -12,8 +12,10 @@
 //
 // Dimensions are expressed in modules (X) at the nominal size of each
 // symbology, so a scale of n pixels per module reproduces the GS1 nominal
-// geometry when the printer resolution matches. Converting an X-dimension in
-// millimeters and a printer resolution into a scale is left to the caller.
+// geometry when the printer resolution matches. Linear.Resolve starts from an
+// X-dimension in millimeters and a printer resolution instead: it picks the
+// whole number of dots, checks the GS1 limits and renders PNG in printer dots
+// and SVG in millimeters.
 //
 // Like the parent module, the package has no dependencies outside the
 // standard library.
