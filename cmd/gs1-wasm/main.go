@@ -442,6 +442,7 @@ func main() {
 	ns.Set("newSSCC", js.FuncOf(newSSCC))
 	ns.Set("newGTIN13", js.FuncOf(newGTIN13))
 	ns.Set("newGTIN14", js.FuncOf(newGTIN14))
+	registerSymbols(ns)
 	js.Global().Set("gs1", ns)
 
 	// Keep the Go runtime alive.

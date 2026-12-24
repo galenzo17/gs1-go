@@ -424,6 +424,9 @@ gs1 key 106141411234567897                             # valid SSCC or GSRN
 gs1 sscc -ext 3 -gcp 7801234 -serial 000000009         # 378012340000000095
 gs1 gtin13 -gcp 7801234 -item 00005                    # 7801234000056
 gs1 gtin14 -indicator 1 7801234000056                  # 17801234000053
+gs1 ean13 4006381333931 -o ean13.png -scale 4          # PNG or SVG by extension
+gs1 upce 01234565 > upce.svg                           # SVG on stdout; also ean8, upca
+gs1 itf14 -bearer frame -o case.svg 10614141000019     # bearer bars: horizontal, frame, none
 gs1 ai 3102                                            # AI (3102)  Net Weight kg  N6
 ```
 
@@ -432,6 +435,10 @@ Exit codes: `0` success, `1` invalid input or failed validation, `2` usage error
 `-strict` validates AI associations only. `-check-digits` independently
 checks numeric key check digits and the check character pairs in AIs 8013
 and 8014. `gs1 key` reports every family whose length and checksum match.
+
+`ean13`, `ean8`, `upca`, `upce` and `itf14` render the symbols of the
+`symbol` package, quiet zones and digits included, at `-scale` pixels per
+module (1 to 100, default 10).
 
 ## WebAssembly
 
@@ -460,6 +467,7 @@ node wasm/encode.test.mjs        # same, for encode()
 node wasm/epc.test.mjs           # same, for parseEPC()
 node wasm/keys.test.mjs          # same, for validateKey and key check digits
 node wasm/parity.test.mjs        # same, for measures, names, bare GTIN-8 and builders
+node wasm/symbol.test.mjs        # compares the rendered SVGs with the Go output (needs Go)
 ```
 
 ```html
@@ -486,6 +494,9 @@ node wasm/parity.test.mjs        # same, for measures, names, bare GTIN-8 and bu
   const gtin13 = gs1.newGTIN13("7801234", "00005");   // "7801234000056"
   if (typeof gtin13 === "string") gs1.newGTIN14("1", gtin13); // "17801234000053"
   gs1.parseEPC("3074257BF7194E4000001A85");      // { gtin: "80614141123458", serial: "6789", epc: { scheme: "sgtin", bits: 96, filter: 3, ... } }
+
+  gs1.ean13("4006381333931", { scale: 3 });      // { svg: "<svg …", width: 339, height: 231, hri: "4006381333931" }
+  gs1.itf14("10614141000019", { bearer: "frame" });   // also ean8, upca and upce; invalid keys return { error }
 
   gs1.validateGTIN("04150000021126");            // true
   gs1.validateKey("106141411234567897");         // { valid: true, keyTypes: ["SSCC", "GSRN"] }

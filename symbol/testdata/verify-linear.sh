@@ -114,6 +114,20 @@ for c in "${cases[@]}"; do
 	done
 done
 
+# The gs1 command must write the same readable files.
+(cd "$root" && go build -o "$tmp/gs1" ./cmd/gs1)
+cli() { # cli FORMAT WANT COMMAND ARGS...
+	local format=$1 want=$2
+	shift 2
+	"$tmp/gs1" "$@" -o "$tmp/cli-$1.png"
+	printf '%s\t%s\t%s\t%s\n' "$tmp/cli-$1.png" "$format" "$want" "gs1 $*" >> "$tmp/list"
+}
+cli EAN13 4006381333931 ean13 4006381333931
+cli EAN8 96385074 ean8 96385074
+cli UPCA,EAN13 036000291452 upca 036000291452
+cli UPCE 012345000065 upce 0123456
+cli ITF 10614141000019 itf14 10614141000019 -bearer frame -scale 4
+
 read -ra py <<<"${PYTHON:-uv run --quiet --with zxing-cpp --with pillow python}"
 "${py[@]}" - "$tmp/list" <<'EOF2'
 import re, sys, zxingcpp

@@ -1,5 +1,6 @@
 // Command gs1 parses GS1 Application Identifier element strings from the
-// command line or from a stream of scanner output on stdin.
+// command line or from a stream of scanner output on stdin, and renders
+// EAN/UPC and ITF-14 symbols.
 //
 // Usage:
 //
@@ -11,6 +12,8 @@
 //	gs1 sscc -ext DIGIT -gcp PREFIX -serial REFERENCE
 //	gs1 gtin13 -gcp PREFIX -item REFERENCE
 //	gs1 gtin14 -indicator DIGIT GTIN13
+//	gs1 ean13|ean8|upca|upce [-o FILE] [-scale N] KEY
+//	gs1 itf14 [-o FILE] [-scale N] [-bearer horizontal|frame|none] GTIN14
 //	gs1 ai CODE
 //	gs1 version
 //
@@ -71,6 +74,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return runGTIN13(args[1:], stdout, stderr)
 	case "gtin14":
 		return runGTIN14(args[1:], stdout, stderr)
+	case "ean13", "ean8", "upca", "upce", "itf14":
+		return runSymbol(args[0], args[1:], stdout, stderr)
 	case "ai":
 		return runAI(args[1:], stdout, stderr)
 	case "version":
@@ -98,6 +103,8 @@ Usage:
   gs1 sscc -ext DIGIT -gcp PREFIX -serial REFERENCE
   gs1 gtin13 -gcp PREFIX -item REFERENCE
   gs1 gtin14 -indicator DIGIT GTIN13
+  gs1 ean13|ean8|upca|upce [-o FILE] [-scale N] KEY
+  gs1 itf14 [-o FILE] [-scale N] [-bearer horizontal|frame|none] GTIN14
   gs1 ai CODE
   gs1 version
 
@@ -120,6 +127,12 @@ Commands:
   sscc     Build an 18-digit Serial Shipping Container Code.
   gtin13   Build a GTIN-13 from a company prefix and an item reference.
   gtin14   Build a case-level GTIN-14 from an indicator digit and a GTIN-13.
+  ean13, ean8, upca, upce
+           Render the EAN/UPC symbol of a GTIN as SVG on stdout, or with -o
+           as a PNG or SVG file. upce takes the zero-suppressed 6, 7 or 8
+           digits.
+  itf14    Render the ITF-14 symbol of a GTIN-14; -bearer selects the bearer
+           bars (default horizontal).
   ai       Show name and format of an Application Identifier.
   version  Print the build version.
 
