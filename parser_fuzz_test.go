@@ -1,6 +1,7 @@
 package gs1
 
 import (
+	"errors"
 	"strings"
 	"testing"
 )
@@ -62,8 +63,16 @@ func FuzzParse(f *testing.F) {
 
 	var reused Barcode
 
+	// Values that exercise the dictionary linters under ValidateLinters.
+	f.Add("(8110)106141416543213500110000310123196000")
+	f.Add("(8112)0614141001234601234")
+	f.Add("(8007)GB82WEST12345698765432")
+	f.Add("(4309)0283265000010101010101")
+	f.Add("(8013)1987654Ad4X4bL5ttr2310c2K")
+
 	f.Fuzz(func(t *testing.T, input string) {
 		b, err := Parse(input)
+		assertLintersOnlyReject(t, input, err)
 		if err != nil {
 			// ParseInto must return the same error class.
 			reused.Reset()
@@ -150,5 +159,19 @@ func assertCheckDigitParseReuse(t *testing.T, input string, reused *Barcode) {
 		if checked.Elements[i] != reused.Elements[i] {
 			t.Errorf("check-digit element[%d] differs: %+v != %+v", i, checked.Elements[i], reused.Elements[i])
 		}
+	}
+}
+
+// assertLintersOnlyReject checks that ValidateLinters only adds rejections
+// to plain parsing, and that a lint error names its linter and a span.
+func assertLintersOnlyReject(t *testing.T, input string, plainErr error) {
+	t.Helper()
+	_, err := ParseWithOptions(input, ParseOptions{ValidateLinters: true})
+	if err == nil && plainErr != nil {
+		t.Fatalf("ValidateLinters accepts what Parse rejects: %v", plainErr)
+	}
+	var le *LintError
+	if errors.As(err, &le) && (le.Linter == "" || le.Code == "" || le.Pos < 0 || le.Len < 0) {
+		t.Errorf("malformed lint error %+v", *le)
 	}
 }

@@ -110,6 +110,14 @@ type ParseOptions struct {
 	// 8026). It also checks the two check characters of AIs 8013 and 8014.
 	// It is independent of ValidateAssociations and is disabled by default.
 	ValidateCheckDigits bool
+	// ValidateLinters applies every linter that the GS1 Barcode Syntax
+	// Dictionary names for each component of an AI, such as yymmd0 for a
+	// date, iso3166 for a country code or csum for a check digit, using the
+	// Go translations of the reference linters (ADR 0016). A rejected value
+	// returns a *LintError. It applies to AI element data; a bare GTIN or an
+	// EAN/UPC or ITF-14 payload carries only a GTIN, whose check digit
+	// ValidateCheckDigits verifies. It is disabled by default.
+	ValidateLinters bool
 }
 
 // GTIN returns the GTIN value (AI 01), or "" if not present.
@@ -311,7 +319,7 @@ func ParseIntoWithOptions(input string, b *Barcode, opts ParseOptions) error {
 		return err
 	}
 
-	checkDigitErr, err := parseAIElements(data, pos, b, opts.ValidateCheckDigits)
+	checkDigitErr, err := parseAIElements(data, pos, b, opts)
 	if err != nil {
 		return err
 	}
@@ -333,7 +341,7 @@ func ParseIntoWithOptions(input string, b *Barcode, opts ParseOptions) error {
 
 // parseAIElements defers the first check-digit error so all structure and
 // association checks can take precedence without storing element offsets.
-func parseAIElements(data string, pos int, b *Barcode, checkDigits bool) (checkDigitErr, parseErr error) {
+func parseAIElements(data string, pos int, b *Barcode, opts ParseOptions) (checkDigitErr, parseErr error) {
 	for pos < len(data) {
 		if data[pos] == byte(fnc1) {
 			pos++
@@ -353,13 +361,13 @@ func parseAIElements(data string, pos int, b *Barcode, checkDigits bool) (checkD
 		}
 		pos = newPos
 
-		if err := validateData(value, spec); err != nil {
+		if err := validateData(value, spec, opts.ValidateLinters); err != nil {
 			return nil, err
 		}
 
 		element := Element{AI: spec.AI, Value: value}
 		b.Elements = append(b.Elements, element)
-		if checkDigits && checkDigitErr == nil {
+		if opts.ValidateCheckDigits && checkDigitErr == nil {
 			if err := validateElementCheckDigit(element); err != nil {
 				checkDigitErr = fmt.Errorf("at position %d: %w", aiStart, err)
 			}
@@ -560,8 +568,9 @@ func extractData(data string, pos int, spec *aiSpec) (string, int, error) {
 // validateData applies the AI's components to the value in order, each
 // consuming a prefix of the prescribed length, and checks the character set
 // of every component. Optional components are skipped once the data is
-// exhausted; data left after the last component is an error.
-func validateData(value string, spec *aiSpec) error {
+// exhausted; data left after the last component is an error. With lint set,
+// each component also goes through the linters the dictionary names for it.
+func validateData(value string, spec *aiSpec, lint bool) error {
 	pos := 0
 	for _, c := range spec.Components {
 		remaining := len(value) - pos
@@ -579,21 +588,42 @@ func validateData(value string, spec *aiSpec) error {
 			return fmt.Errorf("%w: AI (%s) needs at least %d characters, got %d",
 				ErrInvalidData, spec.AI, spec.MinLen, len(value))
 		}
-		segment := value[pos : pos+n]
-		if err := validateCharset(segment, c.Type, spec); err != nil {
+		if err := validateComponent(value[pos:pos+n], pos, c, spec, lint); err != nil {
 			return err
-		}
-		for _, linter := range c.Linters {
-			if linter == "zero" && !isZeros(segment) {
-				return fmt.Errorf("%w: AI (%s) must start with %q, got %q",
-					ErrInvalidData, spec.AI, "0", segment)
-			}
 		}
 		pos += n
 	}
 	if pos < len(value) {
 		return fmt.Errorf("%w: AI (%s) data length %d exceeds format %s",
 			ErrInvalidData, spec.AI, len(value), spec.format())
+	}
+	return nil
+}
+
+// validateComponent checks one component of an AI value, which starts at
+// offset: its character set, the structural zero linter and, with lint
+// set, its character set linter and dictionary linters in order.
+func validateComponent(segment string, offset int, c component, spec *aiSpec, lint bool) error {
+	if err := validateCharset(segment, c.Type, spec); err != nil {
+		return err
+	}
+	if lint {
+		// The reference lints the character set of the component first;
+		// parsing alone accepts any byte in an X component.
+		if err := applyLinter(spec.AI, c.Type.linter(), segment, offset); err != nil {
+			return err
+		}
+	}
+	for _, linter := range c.Linters {
+		if linter == "zero" && !isZeros(segment) {
+			return fmt.Errorf("%w: AI (%s) must start with %q, got %q",
+				ErrInvalidData, spec.AI, "0", segment)
+		}
+		if lint {
+			if err := applyLinter(spec.AI, linter, segment, offset); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }

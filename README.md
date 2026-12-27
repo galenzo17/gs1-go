@@ -36,6 +36,10 @@ b.GSIN() // "12345678901234567"
 
 - **Every Application Identifier** of the GS1 Barcode Syntax Dictionary,
   generated from the vendored release by `go generate`.
+- **Dictionary linters**: the reference linters of the Syntax Dictionary,
+  translated to Go, check dates, times, country and currency codes, check
+  digits, IBANs, coupon codes and more when
+  `ParseOptions.ValidateLinters` is set.
 - **Element string parsing** for fixed- and variable-length AIs with FNC1
   (ASCII 29) separators, bracket notation `(01)…(17)…`, AIM symbology
   identifiers (`]C1`, `]d2`, `]Q3`, `]e0`, `]J1`, `]E`, `]I`) and bare EAN-13 / UPC-A / GTIN-14.
@@ -378,9 +382,24 @@ Formats use dictionary notation: `N14` is exactly 14 digits, `X..20` is up
 to 20 characters from the GS1 AI encodable character set 82, components are
 separated by spaces and optional components are bracketed, as in `N13
 [X..17]` for a GDTI. Numeric components, character set 39 (`Y`) and
-base64url (`Z`) components are checked while parsing. Value linters such as
-`yymmdd` or `iso3166` are recorded per component and exposed through the
-existing options (`ParseDate`, `ValidateCheckDigits`).
+base64url (`Z`) components are checked while parsing.
+
+With `ParseOptions{ValidateLinters: true}` each component also goes through
+its character set linter and the linters the dictionary names for it, such
+as `yymmd0` for a date, `iso3166` for a country code or `iban`. These are
+Go translations of the 39 reference linters of the release, in
+`internal/lint` under the Apache License 2.0 (see [NOTICE](NOTICE) and
+[ADR 0016](docs/adr/0016-translated-linters.md)). A rejected value returns
+a `*gs1.LintError` with the AI, the linter, the reference return code and
+the offset of the rejected data:
+
+```go
+_, err := gs1.ParseWithOptions("(01)09501101530003(422)999", gs1.ParseOptions{ValidateLinters: true})
+var le *gs1.LintError
+if errors.As(err, &le) {
+	fmt.Println(le.AI, le.Linter, le.Code) // 422 iso3166 GS1_LINTER_NOT_ISO3166
+}
+```
 
 `gs1 ai <code>` on the command line, or `gs1.LookupAI` in code, returns the
 data title, the dictionary title, the format and whether the AI has a
@@ -536,11 +555,13 @@ and the [Barcode Syntax Dictionary](https://github.com/gs1/gs1-syntax-dictionary
 (2026-01-27) through this parser, vendored under
 [`testdata/gs1`](testdata/gs1/README.md) with their Apache 2.0 licences:
 bracket-notation parsing, AI data validation, association rules, scan data
-with symbology identifiers, and the dictionary linters this package
-implements. Each divergence from the reference is listed with its reason in
+with symbology identifiers, and the unit tests of every dictionary linter.
+The engine suites run with `ValidateLinters`, and each linter translation is
+compared with its C source on the return code and the position of the
+error as well as the outcome. Each divergence from the reference is listed
+with its reason in
 [`known-divergences.txt`](testdata/gs1/known-divergences.txt): scanner
-tolerance kept on purpose, value linters that run only through the explicit
-options, and features such as unknown-AI passthrough or Digital Link URIs.
+tolerance kept on purpose and features such as unknown-AI passthrough.
 The test fails on any new divergence and on any listed one that starts to
 agree, so the rate reported in CI moves only deliberately.
 
@@ -574,6 +595,9 @@ reports go through [SECURITY.md](SECURITY.md).
 ## License
 
 MIT. Copyright (c) 2026 Agustín Bereciartúa Castillo. See [LICENSE](LICENSE).
+The linter translations in `internal/lint` are derived from GS1 sources and
+remain under the Apache License 2.0; [NOTICE](NOTICE) lists what the
+project takes from GS1.
 
 GS1 is a registered trademark of GS1 AISBL. This project is an independent
 implementation of publicly available specifications and is not affiliated

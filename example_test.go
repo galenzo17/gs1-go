@@ -140,6 +140,17 @@ func ExampleParseWithOptions_checkDigits() {
 	// true at position 0: AI (00): gs1: invalid check digit: expected '7', got '1'
 }
 
+func ExampleParseWithOptions_linters() {
+	// (422) must be an ISO 3166-1 country code, which plain parsing does
+	// not check.
+	_, err := gs1.ParseWithOptions("(01)09501101530003(422)999", gs1.ParseOptions{ValidateLinters: true})
+	var le *gs1.LintError
+	if errors.As(err, &le) {
+		fmt.Println(le.AI, le.Linter, le.Code)
+	}
+	// Output: 422 iso3166 GS1_LINTER_NOT_ISO3166
+}
+
 func ExampleParseDateWithOptions() {
 	last, _ := gs1.ParseDate("250200")
 	first, _ := gs1.ParseDateWithOptions("250200", gs1.DateOptions{DayZero: gs1.DayZeroFirstDay})

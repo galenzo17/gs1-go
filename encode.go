@@ -120,7 +120,7 @@ func validateEncodeElement(element Element, index int, seen map[string]struct{})
 	if len(element.Value) > spec.MaxLen {
 		return fmt.Errorf("%w: AI (%s) data length %d exceeds max %d", ErrInvalidData, element.AI, len(element.Value), spec.MaxLen)
 	}
-	if err := validateData(element.Value, spec); err != nil {
+	if err := validateData(element.Value, spec, false); err != nil {
 		return err
 	}
 	return validateElementCheckDigit(element)
