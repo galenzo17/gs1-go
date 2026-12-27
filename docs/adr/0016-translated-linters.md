@@ -38,9 +38,13 @@ times, mostly because the value checks were missing.
   `yymmd0`, which places YY from 72 in the 1900s for the leap year check,
   and no GCP data source for `gcppos1`, so `GCP_DATASOURCE_OFFLINE` is never
   returned. Parsing dates for callers still follows ADR 0007.
-- The linters are translated in batches. Applying them while parsing, behind
-  an opt-in option, is a separate change once all are available, so that the
-  option does not change meaning between releases.
+- `ParseOptions.ValidateLinters` applies the linters while parsing, opt-in
+  so that existing callers keep the scanner-tolerant behaviour. For each
+  component it runs the character set linter (`csetnumeric`, `cset82`,
+  `cset39` or `cset64`) and then the dictionary linters in order, as the
+  reference does. A failure returns a `*LintError` that wraps
+  `ErrInvalidData`, and `ErrInvalidCheckDigit` for `csum` and `csumalpha`.
+  Encoding does not apply the linters yet.
 
 ## Consequences
 The package can show, vector by vector, that each translated linter

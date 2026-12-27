@@ -9,6 +9,13 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ### Added
 
+- `ParseOptions.ValidateLinters` applies the character set linter and the
+  dictionary linters of every AI component while parsing. A rejected value
+  returns a `*LintError` with the AI, the linter, the reference return code
+  and the offset. It matches `ErrInvalidData`, and also
+  `ErrInvalidCheckDigit` for a wrong check digit or check character pair.
+  With it the conformance suites agree on 5,978 of 5,989 reference vectors.
+
 - `internal/lint` translates the 39 linters of GS1 Barcode Syntax Dictionary
   release 2026-01-27 to Go (ADR 0016): character sets, check digits and
   check character pairs, GS1 Company Prefix positions, dates and times,

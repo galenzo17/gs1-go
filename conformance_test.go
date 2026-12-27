@@ -128,9 +128,8 @@ func runConformanceVector(v conformanceVector) error {
 		b, err := Parse(v.input)
 		return compareOutcome(v, err, func() error { return compareElements(b, v.expected) })
 	case "engine/processAIdata", "engine/linters":
-		// Raw AI data validated with every linter. Check digits are the one
-		// linter this package applies on request.
-		_, err := ParseWithOptions(unhat(v.input), ParseOptions{ValidateCheckDigits: true})
+		// Raw AI data validated with every linter.
+		_, err := ParseWithOptions(unhat(v.input), ParseOptions{ValidateCheckDigits: true, ValidateLinters: true})
 		return compareOutcome(v, err, nil)
 	case "engine/validateAIs":
 		_, err := ParseWithOptions(v.input, ParseOptions{ValidateAssociations: true})
