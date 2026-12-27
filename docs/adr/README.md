@@ -23,3 +23,4 @@ supersedes it.
 | [0013](0013-check-character-pairs.md) | Validate GS1 check character pairs | Proposed |
 | [0014](0014-ean-upc-addons.md) | EAN/UPC add-on symbols | Proposed |
 | [0015](0015-combined-ean-upc.md) | Parse combined EAN/UPC scans | Proposed |
+| [0016](0016-translated-linters.md) | Translate the Syntax Dictionary linters to Go | Proposed |
