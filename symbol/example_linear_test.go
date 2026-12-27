@@ -74,3 +74,22 @@ func ExampleLinear_Resolve() {
 	fmt.Printf("X = %.3f mm (%d dots), %.2f x %.2f mm\n", s.XDimensionMM, s.DotsPerX, w, h)
 	// Output: X = 0.339 mm (4 dots), 38.27 x 26.42 mm
 }
+
+// ExampleLinear_ZPL prints a complete label for a Zebra printer.
+func ExampleLinear_ZPL() {
+	l, err := symbol.EAN13("4006381333931")
+	if err != nil {
+		fmt.Println("error:", err)
+		return
+	}
+	fields, err := l.ZPL(symbol.ZPLOptions{ModuleWidth: 3, X: 40, Y: 40})
+	if err != nil {
+		fmt.Println("error:", err)
+		return
+	}
+	fmt.Print("^XA\n", fields, "^XZ\n")
+	// Output:
+	// ^XA
+	// ^FO73,40^BY3^BEN,207,Y,N^FD400638133393^FS
+	// ^XZ
+}
