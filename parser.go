@@ -283,13 +283,17 @@ func ParseIntoWithOptions(input string, b *Barcode, opts ParseOptions) error {
 		return ErrEmptyInput
 	}
 
-	data := cleanScannerInput(input)
-	data = stripBracketNotation(data)
+	cleaned := cleanScannerInput(input)
+	data := stripBracketNotation(cleaned)
+	// Bracket notation names every AI explicitly, so its digits are never a
+	// bare GTIN, even when "(91)1234567897" converts to twelve digits that
+	// carry a valid check digit.
+	bracketed := data != cleaned
 
 	b.Raw = input
 	b.warnings = b.warnings[:0]
 	// Detect bare GTIN (EAN-13, EAN-8, UPC-A, GTIN-14 without AI prefix).
-	if isBareGTIN(data, opts.AssumeBareGTIN8) {
+	if !bracketed && isBareGTIN(data, opts.AssumeBareGTIN8) {
 		padded := padGTIN(data)
 		element := Element{AI: "01", Value: padded}
 		b.Elements = append(b.Elements, element)

@@ -30,6 +30,8 @@ engine/linters	"(8007)AB12345678901234"	# linter iban not applied while parsing
 engine/linters	"(8007)FR12345678901234"	# linter iban not applied while parsing
 engine/linters	"(4326)201300"	# linter yymmdd not applied while parsing
 engine/linters	"(4326)201200"	# linter yymmdd not applied while parsing
+engine/linters	"(4324)2012252400"	# linter yymmd0, hhmi not applied while parsing
+engine/linters	"(4324)2012252360"	# linter yymmd0, hhmi not applied while parsing
 engine/linters	"(8008)201225230060"	# linter yymmdd, hh, mi, ss not applied while parsing
 engine/linters	"(8026)123456789012310099"	# linter gcppos2, pieceoftotal not applied while parsing
 engine/linters	"(8026)123456789012310100"	# linter gcppos2, pieceoftotal not applied while parsing
@@ -39,6 +41,7 @@ engine/linters	"(8112)201234561234560123456"	# linter couponposoffer not applied
 engine/linters	"(8112)0"	# linter couponposoffer not applied while parsing
 engine/linters	"(8112)07"	# linter couponposoffer not applied while parsing
 engine/linters	"(8112)01123456"	# linter couponposoffer not applied while parsing
+engine/linters	"(8112)00123456"	# linter couponposoffer not applied while parsing
 engine/linters	"(8112)00123456123456"	# linter couponposoffer not applied while parsing
 engine/linters	"(8112)001234561234560"	# linter couponposoffer not applied while parsing
 engine/linters	"(8110)71234567890123"	# linter couponcode not applied while parsing

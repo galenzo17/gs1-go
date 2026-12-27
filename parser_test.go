@@ -961,3 +961,25 @@ func TestCombinedEANUPC(t *testing.T) {
 		t.Errorf("strict Parse: got %v, want ErrInvalidCheckDigit", err)
 	}
 }
+
+// Bracket notation names its AIs, so digits that also form a valid bare GTIN
+// stay under the AI given (#77).
+func TestBracketNotationIsNeverBareGTIN(t *testing.T) {
+	for _, tc := range []struct{ input, ai, value string }{
+		{"(91)1234567897", "91", "1234567897"},
+		{"]C1(91)1234567897", "91", "1234567897"},
+		{"(10)12345678901", "10", "12345678901"},
+	} {
+		b, err := ParseWithOptions(tc.input, ParseOptions{ValidateCheckDigits: true})
+		if err != nil {
+			t.Fatalf("ParseWithOptions(%q): %v", tc.input, err)
+		}
+		if len(b.Elements) != 1 || b.Elements[0].AI != tc.ai || b.Elements[0].Value != tc.value {
+			t.Errorf("ParseWithOptions(%q) = %+v, want AI %s value %s", tc.input, b.Elements, tc.ai, tc.value)
+		}
+	}
+	// The unbracketed digits remain a bare GTIN.
+	if b, err := Parse("911234567897"); err != nil || b.GTIN() != "00911234567897" {
+		t.Errorf("Parse(911234567897) = %+v, %v, want bare GTIN", b.Elements, err)
+	}
+}
