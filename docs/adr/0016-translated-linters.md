@@ -44,7 +44,10 @@ times, mostly because the value checks were missing.
   `cset39` or `cset64`) and then the dictionary linters in order, as the
   reference does. A failure returns a `*LintError` that wraps
   `ErrInvalidData`, and `ErrInvalidCheckDigit` for `csum` and `csumalpha`.
-  Encoding does not apply the linters yet.
+  The option covers AI element data. A bare GTIN or an EAN/UPC or ITF-14
+  payload carries only a GTIN, and `ValidateCheckDigits` already checks the
+  digit as received, before UPC-E expansion. Encoding does not apply the
+  linters yet.
 
 ## Consequences
 The package can show, vector by vector, that each translated linter

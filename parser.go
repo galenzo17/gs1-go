@@ -114,7 +114,9 @@ type ParseOptions struct {
 	// Dictionary names for each component of an AI, such as yymmd0 for a
 	// date, iso3166 for a country code or csum for a check digit, using the
 	// Go translations of the reference linters (ADR 0016). A rejected value
-	// returns a *LintError. It is disabled by default.
+	// returns a *LintError. It applies to AI element data; a bare GTIN or an
+	// EAN/UPC or ITF-14 payload carries only a GTIN, whose check digit
+	// ValidateCheckDigits verifies. It is disabled by default.
 	ValidateLinters bool
 }
 
