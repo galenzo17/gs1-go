@@ -2,6 +2,7 @@ package symbol
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/galenzo17/gs1-go"
@@ -45,6 +46,10 @@ const (
 // placements that extend beyond the 32000-dot ZPL limit and symbols with an
 // add-on, which these commands do not draw.
 //
+// A 2.5:1 ITF-14 needs an even module width, so that its wide bars are whole
+// dots. To print a symbol at the size Linear.Resolve chose, call ZPL on
+// Sized.Linear with Sized.DotsPerX as the module width.
+//
 // The ^BY command in the result also sets the module width and ratio for
 // every later bar code field on the label. A field placed after this one
 // that relies on the printer default, such as a GS1-128 ^BC from
@@ -54,7 +59,7 @@ func (l *Linear) ZPL(opts ZPLOptions) (string, error) {
 	if w == 0 {
 		w = zplDefaultModule
 	}
-	width, err := l.zplCheck(opts, w)
+	width, d, err := l.zplCheck(opts, w)
 	if err != nil {
 		return "", err
 	}
@@ -65,36 +70,45 @@ func (l *Linear) ZPL(opts ZPLOptions) (string, error) {
 	}
 
 	var b strings.Builder
-	x := opts.X + (l.bearer.vertical+l.QuietLeft)*w
-	y := opts.Y + l.bearer.horizontal*w
+	x := opts.X + (l.bearer.vertical+l.QuietLeft)*d
+	y := opts.Y + l.bearer.horizontal*d
 	hri := zplFlag(!opts.HideHRI)
 	if l.Symbology != "ITF-14" {
-		fmt.Fprintf(&b, "^FO%d,%d^BY%d^%sN,%d,%s,N^FD%s^FS\n", x, y, w, command, l.Height*w, hri, data)
+		fmt.Fprintf(&b, "^FO%d,%d^BY%d^%sN,%d,%s,N^FD%s^FS\n", x, y, w, command, l.Height*d, hri, data)
 		return b.String(), nil
 	}
-	fmt.Fprintf(&b, "^FO%d,%d^BY%d,%d^%sN,%d,N,N,N^FD%s^FS\n", x, y, w, itf14Wide, command, l.Height*w, data)
-	l.zplBearer(&b, opts.X, opts.Y, width*w, w)
+	fmt.Fprintf(&b, "^FO%d,%d^BY%d,%s^%sN,%d,N,N,N^FD%s^FS\n", x, y, w, l.zplRatio(), command, l.Height*d, data)
+	l.zplBearer(&b, opts.X, opts.Y, width*d, d)
 	if !opts.HideHRI {
-		textY := y + (l.Height+l.bearer.horizontal+hriGap)*w
-		fmt.Fprintf(&b, "^FO%d,%d^A0N,%d^FB%d,1,0,C^FD%s^FS\n", opts.X, textY, font, width*w, l.hri)
+		textY := opts.Y + l.zplTextRow()*d
+		fmt.Fprintf(&b, "^FO%d,%d^A0N,%d^FB%d,1,0,C^FD%s^FS\n", opts.X, textY, font, width*d, l.hri)
 	}
 	return b.String(), nil
 }
 
-// zplCheck validates the options and returns the symbol width in modules.
-func (l *Linear) zplCheck(opts ZPLOptions, w int) (int, error) {
+// zplCheck validates the options. It returns the symbol width in modules and
+// the width of a module in dots: the module width of the options, or half of
+// it for a 2.5:1 ITF-14, whose modules are half an X-dimension.
+func (l *Linear) zplCheck(opts ZPLOptions, w int) (width, d int, err error) {
 	if w < 1 || w > zplMaxModule {
-		return 0, fmt.Errorf("%w: ZPL module width must be 1 to %d dots, got %d", gs1.ErrInvalidData, zplMaxModule, w)
+		return 0, 0, fmt.Errorf("%w: ZPL module width must be 1 to %d dots, got %d", gs1.ErrInvalidData, zplMaxModule, w)
+	}
+	unit := max(l.ModulesPerX, 1)
+	if w%unit != 0 {
+		return 0, 0, fmt.Errorf("%w: a 2.5:1 ITF-14 needs an even ZPL module width, got %d", gs1.ErrInvalidData, w)
 	}
 	if opts.X < 0 || opts.X > zplMaxDots || opts.Y < 0 || opts.Y > zplMaxDots {
-		return 0, fmt.Errorf("%w: ZPL position %d,%d is outside 0 to %d dots", gs1.ErrInvalidData, opts.X, opts.Y, zplMaxDots)
+		return 0, 0, fmt.Errorf("%w: ZPL position %d,%d is outside 0 to %d dots", gs1.ErrInvalidData, opts.X, opts.Y, zplMaxDots)
 	}
-	return l.zplFit(opts, w)
+	d = w / unit
+	width, err = l.zplFit(opts, d, max(glyphHeight*w, zplMinFont))
+	return width, d, err
 }
 
 // zplFit returns the symbol width in modules, or an error if a field ZPL
-// emits would extend beyond the 32000-dot range of the printer.
-func (l *Linear) zplFit(opts ZPLOptions, w int) (int, error) {
+// emits would extend beyond the 32000-dot range of the printer. Modules are
+// d dots wide and the ITF-14 digits font dots high.
+func (l *Linear) zplFit(opts ZPLOptions, d, font int) (int, error) {
 	tooLarge := fmt.Errorf("%w: ZPL symbol extends beyond %d dots", gs1.ErrInvalidData, zplMaxDots)
 	// No dimension alone may exceed the limit, so that the sums in layout
 	// and below cannot overflow.
@@ -110,26 +124,40 @@ func (l *Linear) zplFit(opts ZPLOptions, w int) (int, error) {
 		height = 2*bh + l.Height
 	}
 	// Compared in modules, so that no product can overflow.
-	if width > (zplMaxDots-opts.X)/w || height > (zplMaxDots-opts.Y)/w {
+	if width > (zplMaxDots-opts.X)/d || height > (zplMaxDots-opts.Y)/d {
 		return 0, tooLarge
 	}
-	if itf && !opts.HideHRI {
-		textY := opts.Y + (height+hriGap)*w
-		if textY > zplMaxDots-max(glyphHeight*w, zplMinFont) {
-			return 0, tooLarge
-		}
+	if itf && !opts.HideHRI && opts.Y+l.zplTextRow()*d > zplMaxDots-font {
+		return 0, tooLarge
 	}
 	return width, nil
 }
 
+// zplRatio returns the wide-to-narrow ratio of an ITF-14 for ^BY.
+func (l *Linear) zplRatio() string {
+	if l.ModulesPerX == 2 {
+		return "2.5"
+	}
+	return strconv.Itoa(itf14Wide)
+}
+
+// zplTextRow returns the top row of the ITF-14 digits, in modules from the
+// top of the symbol, where layout draws them.
+func (l *Linear) zplTextRow() int {
+	if len(l.text) == 0 {
+		return 2*l.bearer.horizontal + l.Height + hriGap
+	}
+	return l.bearer.horizontal + l.text[0].y
+}
+
 // zplBearer draws the bearer bars at (x, y): two solid bars, or a box whose
-// border is the frame.
-func (l *Linear) zplBearer(b *strings.Builder, x, y, width, w int) {
-	t := l.bearer.horizontal * w
+// border is the frame. Modules are d dots wide.
+func (l *Linear) zplBearer(b *strings.Builder, x, y, width, d int) {
+	t := l.bearer.horizontal * d
 	if t == 0 {
 		return
 	}
-	bottom := y + t + l.Height*w
+	bottom := y + t + l.Height*d
 	if l.bearer.vertical > 0 {
 		fmt.Fprintf(b, "^FO%d,%d^GB%d,%d,%d^FS\n", x, y, width, bottom+t-y, t)
 		return

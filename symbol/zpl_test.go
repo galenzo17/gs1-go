@@ -3,6 +3,7 @@ package symbol
 import (
 	"errors"
 	"flag"
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -177,5 +178,41 @@ func TestZPLITF14Bottom(t *testing.T) {
 	}
 	if _, err := l.ZPL(ZPLOptions{ModuleWidth: 1, Y: zplMaxDots - 35, HideHRI: true}); !errors.Is(err, gs1.ErrInvalidData) {
 		t.Errorf("ZPL below the range with hidden digits: got %v, want ErrInvalidData", err)
+	}
+}
+
+// TestZPLRatio25 checks that a 2.5:1 ITF-14 sends its ratio to ^BY and that
+// its half-X modules map to whole dots.
+func TestZPLRatio25(t *testing.T) {
+	l, err := ITF14("10614141000019", ITF14Options{Ratio: Ratio2_5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := l.ZPL(ZPLOptions{ModuleWidth: 4})
+	want := "^FO40,8^BY4,2.5^B2N,128,N,N,N^FD10614141000019^FS\n" +
+		"^FO0,0^GB562,8,8^FS\n" +
+		"^FO0,136^GB562,8,8^FS\n" +
+		"^FO0,148^A0N,28^FB562,1,0,C^FD10614141000019^FS\n"
+	if err != nil || got != want {
+		t.Errorf("ZPL = %q, %v; want %q", got, err, want)
+	}
+	if got, err := l.ZPL(ZPLOptions{ModuleWidth: 3}); got != "" || !errors.Is(err, gs1.ErrInvalidData) {
+		t.Errorf("odd module width: got %q, %v; want ErrInvalidData", got, err)
+	}
+}
+
+// TestZPLResolved prints a symbol at the size Resolve chose.
+func TestZPLResolved(t *testing.T) {
+	l, err := ITF14("10614141000019", ITF14Options{Ratio: Ratio2_5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := l.Resolve(Physical{XDimensionMM: 0.6, DPI: 203})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Linear.ZPL(ZPLOptions{ModuleWidth: s.DotsPerX})
+	if err != nil || !strings.Contains(got, fmt.Sprintf("^BY%d,2.5^B2N,", s.DotsPerX)) {
+		t.Errorf("ZPL of the resolved symbol = %q, %v", got, err)
 	}
 }

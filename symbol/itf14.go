@@ -24,18 +24,35 @@ const (
 	BearerNone
 )
 
+// Ratio is the wide-to-narrow ratio of the bars of an ITF-14 symbol. GS1
+// accepts 2.25:1 to 3:1 at every X-dimension, with a target of 2.5:1 (GS1
+// General Specifications sections 5.3.2.2 and 5.12.3.2).
+type Ratio int
+
+const (
+	// Ratio3 makes wide bars three times the narrow ones. It is the default.
+	Ratio3 Ratio = iota
+	// Ratio2_5 makes wide bars two and a half times the narrow ones, the GS1
+	// target, for a symbol about a tenth narrower. The symbol then has two
+	// modules per X-dimension; see Linear.ModulesPerX.
+	Ratio2_5
+)
+
 // ITF14Options configures an ITF-14 symbol. The zero value is the GS1
 // nominal symbol with horizontal bearer bars.
 type ITF14Options struct {
 	// Bearer selects the bearer bar style.
 	Bearer Bearer
-	// BearerWidth is the bearer bar thickness in modules. Zero selects the
-	// GS1 minimum for the style: two modules for horizontal bars and five
+	// Ratio selects the wide-to-narrow ratio.
+	Ratio Ratio
+	// BearerWidth is the bearer bar thickness in X-dimensions. Zero selects the
+	// GS1 minimum for the style: two for horizontal bars and five
 	// (4.83 mm at the nominal X-dimension of 1.016 mm) for a frame. A
 	// smaller explicit value is drawn as given but does not conform.
 	BearerWidth int
-	// Height is the bar height in modules. Zero selects 32, the nominal
-	// 31.75 mm at the nominal X-dimension.
+	// Height is the bar height in X-dimensions. Zero selects the GS1 minimum
+	// of 31.75 mm: 32 at the nominal X-dimension, more when Linear.Resolve
+	// prints the symbol smaller.
 	Height int
 }
 
@@ -47,18 +64,27 @@ var itf14Patterns = [10]uint8{
 	0b10100, 0b01100, 0b00011, 0b10010, 0b01010,
 }
 
-// ITF-14 geometry in modules. The wide-to-narrow ratio is 3:1, the upper
-// bound of the 2.25:1 to 3:1 range of GS1 General Specifications section
-// 5.3 and the ratio Zebra printers and zint use, so the symbol is 135
-// modules wide. Quiet zones are 10X each (same section).
+// ITF-14 geometry in X-dimensions. The default wide-to-narrow ratio of 3:1
+// is the one Zebra printers and zint use, and makes the symbol 135X wide.
+// Quiet zones are 10X each (GS1 General Specifications section 5.3).
 const (
-	itf14Narrow         = 1
-	itf14Wide           = 3
-	itf14Height         = 32
-	itf14Quiet          = 10
-	itf14BearerMin      = 2
-	itf14BearerFrameMin = 5
-	itf14Digits         = 14
+	itf14Narrow    = 1
+	itf14Wide      = 3
+	itf14Quiet     = 10
+	itf14BearerMin = 2
+	itf14Digits    = 14
+)
+
+// Dimensions GS1 fixes in millimeters whatever the X-dimension: the bar
+// height (General Specifications table 2 of section 5.12.3), the frame
+// printed from a plate (5.3.2.4) and the distance to the digits (0.040 inch,
+// 5.3.2.2). The symbol is laid out for the nominal X-dimension until
+// Linear.Resolve gives the real one.
+const (
+	itf14NominalX = 1.016
+	itf14HeightMM = 31.75
+	itf14FrameMM  = 4.83
+	itf14HRIGapMM = 1.016
 )
 
 // ITF14 encodes a 14-digit GTIN-14 as an ITF-14 symbol with the digits
@@ -70,60 +96,73 @@ func ITF14(gtin string, opts ITF14Options) (*Linear, error) {
 	if opts.BearerWidth < 0 || opts.Height < 0 {
 		return nil, fmt.Errorf("%w: ITF-14 bearer width and height must not be negative", gs1.ErrInvalidData)
 	}
-	height := opts.Height
-	if height == 0 {
-		height = itf14Height
+	if opts.Ratio != Ratio3 && opts.Ratio != Ratio2_5 {
+		return nil, fmt.Errorf("%w: unknown ITF-14 ratio %d", gs1.ErrInvalidData, opts.Ratio)
 	}
+	if opts.Bearer < BearerHorizontal || opts.Bearer > BearerNone {
+		return nil, fmt.Errorf("%w: unknown ITF-14 bearer style %d", gs1.ErrInvalidData, opts.Bearer)
+	}
+	return itf14(gtin, opts, itf14NominalX), nil
+}
+
+// itf14 lays out a validated symbol for an X-dimension of x millimeters.
+func itf14(gtin string, opts ITF14Options, x float64) *Linear {
+	// Modules per X, and the width of a wide element in modules.
+	unit, wide := 1, itf14Wide
+	if opts.Ratio == Ratio2_5 {
+		unit, wide = 2, 5
+	}
+	height := unit * orDefault(opts.Height, ceilModules(itf14HeightMM, x))
 	var bearer bearerBars
 	switch opts.Bearer {
 	case BearerHorizontal:
-		bearer.horizontal = bearerWidth(opts.BearerWidth, itf14BearerMin)
+		bearer.horizontal = unit * orDefault(opts.BearerWidth, itf14BearerMin)
 	case BearerFrame:
-		bearer.horizontal = bearerWidth(opts.BearerWidth, itf14BearerFrameMin)
+		bearer.horizontal = unit * orDefault(opts.BearerWidth, ceilModules(itf14FrameMM, x))
 		bearer.vertical = bearer.horizontal
-	case BearerNone:
-	default:
-		return nil, fmt.Errorf("%w: unknown ITF-14 bearer style %d", gs1.ErrInvalidData, opts.Bearer)
 	}
 
-	l := newLinear("ITF-14", height, itf14Quiet, itf14Quiet)
+	l := newLinear("ITF-14", height, itf14Quiet*unit, itf14Quiet*unit)
+	l.ModulesPerX = unit
+	l.fit = func(x float64) *Linear { return itf14(gtin, opts, x) }
 	l.hri = gtin
 	l.bearer = bearer
 	// Start pattern: narrow bar, space, bar, space.
-	l.bar(itf14Narrow)
-	l.space(itf14Narrow)
-	l.bar(itf14Narrow)
-	l.space(itf14Narrow)
+	narrow := itf14Narrow * unit
+	l.bar(narrow)
+	l.space(narrow)
+	l.bar(narrow)
+	l.space(narrow)
 	for i := 0; i < itf14Digits; i += 2 {
 		bars, spaces := itf14Patterns[gtin[i]-'0'], itf14Patterns[gtin[i+1]-'0']
 		for e := 4; e >= 0; e-- {
-			l.bar(itf14Width(bars, e))
-			l.space(itf14Width(spaces, e))
+			l.bar(itf14Width(bars, e, narrow, wide))
+			l.space(itf14Width(spaces, e, narrow, wide))
 		}
 	}
 	// Stop pattern: wide bar, narrow space, narrow bar.
-	l.bar(itf14Wide)
-	l.space(itf14Narrow)
-	l.bar(itf14Narrow)
+	l.bar(wide)
+	l.space(narrow)
+	l.bar(narrow)
 
-	text := glyphPitch*itf14Digits - (glyphPitch - glyphWidth)
-	l.text = []textRun{{(l.Modules - text) / 2, height + bearer.horizontal + hriGap, gtin}}
-	return l, nil
+	text := unit * (glyphPitch*itf14Digits - (glyphPitch - glyphWidth))
+	gap := unit * ceilModules(itf14HRIGapMM, x)
+	l.text = []textRun{{(l.Modules - text) / 2, height + bearer.horizontal + gap, gtin}}
+	return l
 }
 
-// bearerWidth returns the requested bearer bar thickness, or the GS1 minimum
-// for the style when none was given.
-func bearerWidth(requested, minimum int) int {
+// orDefault returns the requested dimension, or def when it is zero.
+func orDefault(requested, def int) int {
 	if requested == 0 {
-		return minimum
+		return def
 	}
 	return requested
 }
 
 // itf14Width returns the width of element e (bit e of pattern) in modules.
-func itf14Width(pattern uint8, e int) int {
+func itf14Width(pattern uint8, e, narrow, wide int) int {
 	if pattern&(1<<e) != 0 {
-		return itf14Wide
+		return wide
 	}
-	return itf14Narrow
+	return narrow
 }

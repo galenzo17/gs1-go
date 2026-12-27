@@ -193,11 +193,11 @@ func parseSubpath(s string, x, y, w, h *int) (int, error) {
 }
 
 func TestGlyphRects(t *testing.T) {
-	if r := glyphRects(nil, 'x', 0, 0); r != nil {
+	if r := glyphRects(nil, 'x', 0, 0, 1); r != nil {
 		t.Errorf("non-digit drew %v", r)
 	}
 	for d := byte('0'); d <= '9'; d++ {
-		rects := glyphRects(nil, d, 10, 20)
+		rects := glyphRects(nil, d, 10, 20, 1)
 		if len(rects) == 0 {
 			t.Errorf("digit %c draws nothing", d)
 		}
@@ -211,7 +211,7 @@ func TestGlyphRects(t *testing.T) {
 	seen := map[string]byte{}
 	for d := byte('0'); d <= '9'; d++ {
 		var b strings.Builder
-		for _, r := range glyphRects(nil, d, 0, 0) {
+		for _, r := range glyphRects(nil, d, 0, 0, 1) {
 			b.WriteString(strconv.Itoa(r.x) + "," + strconv.Itoa(r.y) + "," + strconv.Itoa(r.w) + ";")
 		}
 		if prev, ok := seen[b.String()]; ok {

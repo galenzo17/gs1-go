@@ -18,10 +18,10 @@ func TestITF14Patterns(t *testing.T) {
 		seen[p] = true
 		wide := 0
 		for e := 0; e < 5; e++ {
-			if itf14Width(p, e) == itf14Wide {
+			if itf14Width(p, e, itf14Narrow, itf14Wide) == itf14Wide {
 				wide++
-			} else if itf14Width(p, e) != itf14Narrow {
-				t.Errorf("digit %d element %d: width %d", d, e, itf14Width(p, e))
+			} else if itf14Width(p, e, itf14Narrow, itf14Wide) != itf14Narrow {
+				t.Errorf("digit %d element %d: width %d", d, e, itf14Width(p, e, itf14Narrow, itf14Wide))
 			}
 		}
 		if wide != 2 {

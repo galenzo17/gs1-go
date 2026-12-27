@@ -50,6 +50,8 @@ func main() {
 	case "itf14":
 		bearer := map[string]symbol.Bearer{"horizontal": symbol.BearerHorizontal, "frame": symbol.BearerFrame, "none": symbol.BearerNone}
 		l, err = symbol.ITF14(os.Args[2], symbol.ITF14Options{Bearer: bearer[os.Args[4]]})
+	case "itf14-2.5":
+		l, err = symbol.ITF14(os.Args[2], symbol.ITF14Options{Ratio: symbol.Ratio2_5})
 	default:
 		err = fmt.Errorf("unknown symbology %q", os.Args[1])
 	}
@@ -99,6 +101,8 @@ cases=(
 	"itf14 10614141000019 10614141000019 ITF"
 	"itf14 00012345678905 00012345678905 ITF"
 	"itf14 98765432109213 98765432109213 ITF"
+	"itf14-2.5 10614141000019 10614141000019 ITF"
+	"itf14-2.5 98765432109213 98765432109213 ITF"
 )
 n=0
 for c in "${cases[@]}"; do

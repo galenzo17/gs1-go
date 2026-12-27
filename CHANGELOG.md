@@ -36,6 +36,11 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 - `symbol.Linear.ZPL` emits the native ZPL II fields of each symbol (`^BE`,
   `^B8`, `^BU`, `^B9` and `^B2` with `^GB` bearer bars), so Zebra printers
   draw the bars at their own dot pitch (#58).
+- `symbol.Linear.Resolve` sizes a symbol from an X-dimension in millimeters
+  and a printer resolution. It rounds down to whole dots, rejects sizes
+  outside the GS1 limits, applies the minimum bar heights and renders SVG in
+  millimeters. `ITF14Options.Ratio` adds the GS1 target ratio of 2.5:1, which
+  `Linear.ZPL` sends to `^BY` with an even module width (#59).
 
 ### Fixed
 
