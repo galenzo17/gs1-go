@@ -24,12 +24,20 @@ var ByName = map[string]Func{
 	"hh":            HH,
 	"hhmi":          HHMI,
 	"hyphen":        Hyphen,
+	"iban":          IBAN,
+	"importeridx":   ImporterIdx,
+	"iso3166":       ISO3166,
+	"iso3166999":    ISO3166999,
+	"iso3166alpha2": ISO3166Alpha2,
+	"iso4217":       ISO4217,
 	"iso5218":       ISO5218,
 	"latitude":      Latitude,
 	"longitude":     Longitude,
+	"mediatype":     MediaType,
 	"mi":            MI,
 	"nonzero":       NonZero,
 	"nozeroprefix":  NoZeroPrefix,
+	"packagetype":   PackageType,
 	"pcenc":         PCEnc,
 	"pieceoftotal":  PieceOfTotal,
 	"posinseqslash": PosInSeqSlash,
@@ -75,4 +83,34 @@ func tooShortOrLong(n, want int, short, long Code) Code {
 		return short
 	}
 	return long
+}
+
+// bitSet64 reports whether bit n of field is set, numbering the bits from
+// the most significant bit of the first word, as the reference
+// GS1_LINTER_BITFIELD_LOOKUP does. Bits beyond the field are clear.
+func bitSet64(field []uint64, n int) bool {
+	return n >= 0 && n/64 < len(field) && field[n/64]&(1<<63>>(n%64)) != 0
+}
+
+// bitSet8 is bitSet64 for a field of bytes.
+func bitSet8(field []uint8, n int) bool {
+	return n >= 0 && n/8 < len(field) && field[n/8]&(1<<7>>(n%8)) != 0
+}
+
+// binarySearch reports whether needle is in the sorted haystack, searching
+// as the reference GS1_LINTER_BINARY_SEARCH does.
+func binarySearch(haystack []string, needle string) bool {
+	s, e := 0, len(haystack)
+	for s < e {
+		m := s + (e-s)/2
+		switch {
+		case needle == haystack[m]:
+			return true
+		case needle < haystack[m]:
+			e = m
+		default:
+			s = m + 1
+		}
+	}
+	return false
 }
