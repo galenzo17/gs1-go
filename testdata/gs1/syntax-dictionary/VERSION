@@ -1,5 +1,5 @@
 GS1 Barcode Syntax Dictionary release 2026-01-27
 https://github.com/gs1/gs1-syntax-dictionary
 tag 2026-01-27
-files: src/gs1syntaxdictionary.h and src/lint_<name>.c for each linter in
-       internal/lint and for cset39, cset64, cset82, csum and csumalpha
+files: src/gs1syntaxdictionary.h and every src/lint_<name>.c (39 linters),
+       unmodified
