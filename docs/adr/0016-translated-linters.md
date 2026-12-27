@@ -32,9 +32,12 @@ times, mostly because the value checks were missing.
   reference `unittest.h` prints it. `TestLintCodesMatchHeader` ties `Code` to
   the vendored header, and `TestTranslatedLintersHaveReferenceTests` requires
   a vendored source for each entry in `ByName`.
-- `yymmd0` keeps the reference default `CURRENT_YEAR` of 21, which places
-  YY from 72 in the 1900s for the leap year check. Parsing dates for callers
-  still follows ADR 0007.
+  The C tests of `gcppos1` and `gcppos2` build their inputs in loops; the
+  test suite writes those vectors out for `GCP_MIN_LENGTH` 4.
+- Compile-time options keep the reference defaults: `CURRENT_YEAR` 21 for
+  `yymmd0`, which places YY from 72 in the 1900s for the leap year check,
+  and no GCP data source for `gcppos1`, so `GCP_DATASOURCE_OFFLINE` is never
+  returned. Parsing dates for callers still follows ADR 0007.
 - The linters are translated in batches. Applying them while parsing, behind
   an opt-in option, is a separate change once all are available, so that the
   option does not change meaning between releases.

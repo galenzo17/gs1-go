@@ -143,14 +143,11 @@ func runConformanceVector(v conformanceVector) error {
 	}
 	if strings.HasPrefix(v.suite, "dictionary/lint_") {
 		linter := strings.TrimPrefix(v.suite, "dictionary/lint_")
-		if port, ok := lint.ByName[linter]; ok {
-			return compareLint(v, port(v.input))
-		}
-		fn, ok := conformanceLinters[linter]
+		port, ok := lint.ByName[linter]
 		if !ok {
 			return fmt.Errorf("no implementation for linter %s", linter)
 		}
-		return compareOutcome(v, fn(v.input), nil)
+		return compareLint(v, port(v.input))
 	}
 	return fmt.Errorf("unknown suite %s", v.suite)
 }
@@ -210,33 +207,6 @@ func unhat(s string) string {
 		}
 	}
 	return out.String()
-}
-
-// conformanceLinters maps the dictionary linters that internal/lint does not
-// translate yet to the function of this package that checks a single
-// component value. Only their accept/reject outcome is compared.
-var conformanceLinters = map[string]func(string) error{
-	"csum":      ValidateCheckDigit,
-	"csumalpha": validateCheckCharacterPair,
-	"cset82": func(s string) error {
-		for i := 0; i < len(s); i++ {
-			if !inCSET82(s[i]) {
-				return fmt.Errorf("%w: byte %q at %d is not in character set 82", ErrInvalidData, s[i], i)
-			}
-		}
-		return nil
-	},
-	"cset39": func(s string) error { return checkCharset(s, dataCSET39) },
-	"cset64": validateBase64URL,
-}
-
-func checkCharset(s string, t dataType) error {
-	for i := 0; i < len(s); i++ {
-		if !inCharset(s[i], t) {
-			return fmt.Errorf("%w: byte %q at %d is not in %s", ErrInvalidData, s[i], i, t.description())
-		}
-	}
-	return nil
 }
 
 // loadConformanceVectors scans the vendored C sources for the reference
@@ -317,15 +287,58 @@ func loadDictionaryVectors(t *testing.T) []conformanceVector {
 		}
 		src := readTestdata(t, filepath.Join(dict, e.Name()))
 		suite := "dictionary/" + strings.TrimSuffix(e.Name(), ".c")
+		// Calls on variables are built in loops; unrolledDictionaryVectors
+		// spells them out.
 		for _, c := range findCalls(src, "UNIT_TEST_PASS", 2) {
-			vectors = append(vectors, conformanceVector{suite: suite, line: c.line, input: c.args[1], expectOK: true})
+			if c.literal(1) {
+				vectors = append(vectors, conformanceVector{suite: suite, line: c.line, input: c.args[1], expectOK: true})
+			}
 		}
 		for _, c := range findCalls(src, "UNIT_TEST_FAIL", 4) {
-			vectors = append(vectors, conformanceVector{suite: suite, line: c.line, input: c.args[1], code: c.args[2], highlight: c.args[3]})
+			if c.literal(1) && c.literal(3) {
+				vectors = append(vectors, conformanceVector{suite: suite, line: c.line, input: c.args[1], code: c.args[2], highlight: c.args[3]})
+			}
 		}
 	}
-	return vectors
+	return append(vectors, unrolledDictionaryVectors...)
 }
+
+// unrolledDictionaryVectors are the unit tests that lint_gcppos1.c and
+// lint_gcppos2.c build in loops, written out for GCP_MIN_LENGTH 4. The line
+// is that of the UNIT_TEST_PASS or UNIT_TEST_FAIL call in the loop.
+var unrolledDictionaryVectors = func() []conformanceVector {
+	pass := func(suite string, line int, input string) conformanceVector {
+		return conformanceVector{suite: "dictionary/lint_" + suite, line: line, input: input, expectOK: true}
+	}
+	failure := func(suite string, line int, input, code, highlight string) conformanceVector {
+		return conformanceVector{suite: "dictionary/lint_" + suite, line: line, input: input, code: "GS1_LINTER_" + code, highlight: highlight}
+	}
+	return []conformanceVector{
+		pass("gcppos1", 169, "01234"),
+		pass("gcppos1", 171, "0123"),
+		failure("gcppos1", 189, "012", "TOO_SHORT_FOR_GCP", "*012*"),
+		failure("gcppos1", 189, "01", "TOO_SHORT_FOR_GCP", "*01*"),
+		failure("gcppos1", 189, "0", "TOO_SHORT_FOR_GCP", "*0*"),
+		failure("gcppos1", 189, "", "TOO_SHORT_FOR_GCP", "**"),
+		pass("gcppos1", 199, "0123A"),
+		failure("gcppos1", 216, "012AA", "INVALID_GCP_PREFIX", "012*A*A"),
+		failure("gcppos1", 216, "01AAA", "INVALID_GCP_PREFIX", "01*A*AA"),
+		failure("gcppos1", 216, "0AAAA", "INVALID_GCP_PREFIX", "0*A*AAA"),
+		failure("gcppos1", 216, "AAAAA", "INVALID_GCP_PREFIX", "*A*AAAA"),
+		pass("gcppos2", 114, "I01234"),
+		pass("gcppos2", 116, "I0123"),
+		failure("gcppos2", 134, "I012", "TOO_SHORT_FOR_GCP", "I*012*"),
+		failure("gcppos2", 134, "I01", "TOO_SHORT_FOR_GCP", "I*01*"),
+		failure("gcppos2", 134, "I0", "TOO_SHORT_FOR_GCP", "I*0*"),
+		failure("gcppos2", 150, "I", "TOO_SHORT_FOR_GCP", "*I*"),
+		failure("gcppos2", 150, "", "TOO_SHORT_FOR_GCP", "**"),
+		pass("gcppos2", 161, "I0123A"),
+		failure("gcppos2", 178, "I012AA", "INVALID_GCP_PREFIX", "I012*A*A"),
+		failure("gcppos2", 178, "I01AAA", "INVALID_GCP_PREFIX", "I01*A*AA"),
+		failure("gcppos2", 178, "I0AAAA", "INVALID_GCP_PREFIX", "I0*A*AAA"),
+		failure("gcppos2", 178, "IAAAAA", "INVALID_GCP_PREFIX", "I*A*AAAA"),
+	}
+}()
 
 // isGS1SymbologyInput reports whether scan data starts with a symbology
 // identifier that carries GS1 AI data and that this package recognizes.

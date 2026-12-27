@@ -9,10 +9,11 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ### Added
 
-- `internal/lint` translates 30 linters of the GS1 Barcode Syntax Dictionary
-  to Go (ADR 0016), including the time, date, coordinate, piece-of-total,
-  percent-encoding, IBAN, country, currency, media type, package type and
-  importer index checks. Each agrees with every unit test of its reference
+- `internal/lint` translates the 39 linters of GS1 Barcode Syntax Dictionary
+  release 2026-01-27 to Go (ADR 0016): character sets, check digits and
+  check character pairs, GS1 Company Prefix positions, dates and times,
+  coordinates, country, currency, media and package type codes, IBAN and
+  the coupon codes. Each agrees with every unit test of its reference
   source, return code and error position included. Parsing does not apply
   them yet. `NOTICE` lists the material taken from GS1.
 
