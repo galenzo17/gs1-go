@@ -33,6 +33,9 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 - `gs1 ean13`, `ean8`, `upca`, `upce` and `itf14` render those symbols from
   the command line as PNG or SVG, and the WebAssembly functions of the same
   names return the SVG with its size and digits (#57).
+- `symbol.Linear.ZPL` emits the native ZPL II fields of each symbol (`^BE`,
+  `^B8`, `^BU`, `^B9` and `^B2` with `^GB` bearer bars), so Zebra printers
+  draw the bars at their own dot pitch (#58).
 
 ### Fixed
 
