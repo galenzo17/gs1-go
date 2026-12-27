@@ -56,3 +56,22 @@ func ExampleLinear_SVG() {
 	fmt.Println(header)
 	// Output: <svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="243" height="189" viewBox="0 0 243 189" shape-rendering="crispEdges">
 }
+
+// ExampleLinear_ZPL prints a complete label for a Zebra printer.
+func ExampleLinear_ZPL() {
+	l, err := symbol.EAN13("4006381333931")
+	if err != nil {
+		fmt.Println("error:", err)
+		return
+	}
+	fields, err := l.ZPL(symbol.ZPLOptions{ModuleWidth: 3, X: 40, Y: 40})
+	if err != nil {
+		fmt.Println("error:", err)
+		return
+	}
+	fmt.Print("^XA\n", fields, "^XZ\n")
+	// Output:
+	// ^XA
+	// ^FO73,40^BY3^BEN,207,Y,N^FD400638133393^FS
+	// ^XZ
+}
