@@ -9,6 +9,12 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ### Added
 
+- `internal/lint` translates 22 linters of the GS1 Barcode Syntax Dictionary
+  to Go (ADR 0016), including the time, date, coordinate, piece-of-total and
+  percent-encoding checks. Each agrees with every unit test of its reference
+  source, return code and error position included. Parsing does not apply
+  them yet. `NOTICE` lists the material taken from GS1.
+
 - Parse combined `]E3` scans with a two- or five-digit add-on. AI (01)
   identifies the main item and `Barcode.Raw` retains the complete scan (#60).
 

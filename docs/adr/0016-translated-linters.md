@@ -1,0 +1,45 @@
+# ADR 0016: Translate the Syntax Dictionary linters to Go
+
+## Status
+Proposed
+
+## Date
+2026-12-27
+
+## Context
+The Syntax Dictionary names a linter for most AI components, for example
+`hhmi` for the time in AI (4324) or `iso3166` for a country code. GS1
+publishes 40 reference linters in C with the dictionary, each with unit
+tests that state the return code and the position of the error. This
+package implemented nine of them, spread over the parser, and the parser
+applies only the structural ones. The engine/linters vectors agreed 13 of 99
+times, mostly because the value checks were missing.
+
+## Decision
+- `internal/lint` translates each reference linter from
+  `src/lint_<name>.c` into `lint_<name>.go`, keeping its name, its checks in
+  the same order, its return codes and the position and length of the error.
+  `Code` mirrors `gs1_lint_err_t` value for value, and `ByName` maps the
+  dictionary names to the translations.
+- The translations are derived works of the GS1 sources. They keep the
+  Apache License 2.0, in `internal/lint/LICENSE`, and each file names its
+  source and the GS1 copyright. `NOTICE` lists what the project takes from
+  GS1. The rest of the project stays under the MIT License.
+- Every translated linter is checked against the unit tests of its vendored
+  source: `TestConformance` compares the outcome, the return code and the
+  highlighted span of every `UNIT_TEST_PASS` and `UNIT_TEST_FAIL`, as the
+  reference `unittest.h` prints it. `TestLintCodesMatchHeader` ties `Code` to
+  the vendored header, and `TestTranslatedLintersHaveReferenceTests` requires
+  a vendored source for each entry in `ByName`.
+- `yymmd0` keeps the reference default `CURRENT_YEAR` of 21, which places
+  YY from 72 in the 1900s for the leap year check. Parsing dates for callers
+  still follows ADR 0007.
+- The linters are translated in batches. Applying them while parsing, behind
+  an opt-in option, is a separate change once all are available, so that the
+  option does not change meaning between releases.
+
+## Consequences
+The package can show, vector by vector, that each translated linter
+behaves as the reference does. Updating to a new dictionary release means
+vendoring the new sources and resolving any vector that changes. The
+package is not a GS1 product and its results are not endorsed by GS1.

@@ -1,0 +1,24 @@
+gs1-go
+Copyright (c) 2026 Agustín Bereciartúa Castillo
+Licensed under the MIT License; see LICENSE.
+
+gs1-go is an independent project. It is not affiliated with or endorsed by
+GS1 AISBL or any GS1 Member Organisation.
+
+This project includes material from the GS1 Barcode Syntax Dictionary
+(https://github.com/gs1/gs1-syntax-dictionary),
+Copyright (c) 2022-2025 GS1 AISBL, licensed under the Apache License,
+Version 2.0:
+
+  - internal/lint: a translation from C to Go of the reference linters
+    (src/lint_<name>.c) and of their return codes (src/gs1syntaxdictionary.h).
+    These files remain under the Apache License, Version 2.0; see
+    internal/lint/LICENSE.
+  - ai_table.go: generated from gs1-syntax-dictionary.txt.
+  - internal/gen/aitable/gs1-syntax-dictionary.txt and
+    testdata/gs1/syntax-dictionary: unmodified copies, with their LICENSE.
+
+It also includes unmodified test sources of the GS1 Barcode Syntax Engine
+(https://github.com/gs1/gs1-syntax-engine), Copyright (c) GS1 AISBL,
+licensed under the Apache License, Version 2.0, in testdata/gs1/syntax-engine
+with their LICENSE.

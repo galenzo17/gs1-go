@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/galenzo17/gs1-go/internal/lint"
 )
 
 // updateDivergences rewrites testdata/gs1/known-divergences.txt from the
@@ -32,12 +34,14 @@ var updateDivergences = flag.Bool("conformance.update", false, "rewrite testdata
 // reference implementation expects, and for some suites the expected
 // element string.
 type conformanceVector struct {
-	suite    string
-	line     int
-	input    string
-	expectOK bool
-	expected string // raw AI data with "^" as FNC1, when the vector states it
-	skip     string // reason the vector is not applicable to this package
+	suite     string
+	line      int
+	input     string
+	expectOK  bool
+	expected  string // raw AI data with "^" as FNC1, when the vector states it
+	code      string // reference return code of a failing linter vector
+	highlight string // input with the reported error span between asterisks
+	skip      string // reason the vector is not applicable to this package
 }
 
 // key identifies a vector in the divergence baseline independently of line
@@ -139,6 +143,9 @@ func runConformanceVector(v conformanceVector) error {
 	}
 	if strings.HasPrefix(v.suite, "dictionary/lint_") {
 		linter := strings.TrimPrefix(v.suite, "dictionary/lint_")
+		if port, ok := lint.ByName[linter]; ok {
+			return compareLint(v, port(v.input))
+		}
 		fn, ok := conformanceLinters[linter]
 		if !ok {
 			return fmt.Errorf("no implementation for linter %s", linter)
@@ -205,23 +212,12 @@ func unhat(s string) string {
 	return out.String()
 }
 
-// conformanceLinters maps the dictionary linters this package implements to
-// the function that checks a single component value.
+// conformanceLinters maps the dictionary linters that internal/lint does not
+// translate yet to the function of this package that checks a single
+// component value. Only their accept/reject outcome is compared.
 var conformanceLinters = map[string]func(string) error{
 	"csum":      ValidateCheckDigit,
 	"csumalpha": validateCheckCharacterPair,
-	"yymmdd": func(s string) error {
-		if len(s) == 6 && s[4:] == "00" {
-			return fmt.Errorf("%w: day 00 not allowed by yymmdd", ErrInvalidDate)
-		}
-		_, err := ParseDate(s)
-		return err
-	},
-	"yymmd0": func(s string) error {
-		_, err := ParseDate(s)
-		return err
-	},
-	"csetnumeric": func(s string) error { return checkCharset(s, dataNumeric) },
 	"cset82": func(s string) error {
 		for i := 0; i < len(s); i++ {
 			if !inCSET82(s[i]) {
@@ -232,12 +228,6 @@ var conformanceLinters = map[string]func(string) error{
 	},
 	"cset39": func(s string) error { return checkCharset(s, dataCSET39) },
 	"cset64": validateBase64URL,
-	"zero": func(s string) error {
-		if !isZeros(s) {
-			return fmt.Errorf("%w: not zero", ErrInvalidData)
-		}
-		return nil
-	},
 }
 
 func checkCharset(s string, t dataType) error {
@@ -331,7 +321,7 @@ func loadDictionaryVectors(t *testing.T) []conformanceVector {
 			vectors = append(vectors, conformanceVector{suite: suite, line: c.line, input: c.args[1], expectOK: true})
 		}
 		for _, c := range findCalls(src, "UNIT_TEST_FAIL", 4) {
-			vectors = append(vectors, conformanceVector{suite: suite, line: c.line, input: c.args[1]})
+			vectors = append(vectors, conformanceVector{suite: suite, line: c.line, input: c.args[1], code: c.args[2], highlight: c.args[3]})
 		}
 	}
 	return vectors
@@ -768,4 +758,27 @@ func sameElementSet(a, b []Element) bool {
 		seen[e]--
 	}
 	return true
+}
+
+// compareLint compares a translated linter with a reference unit test: the
+// outcome, and for a failure the return code and the error span, which the
+// reference prints between asterisks.
+func compareLint(v conformanceVector, r lint.Result) error {
+	if v.expectOK {
+		if r.Code != lint.OK {
+			return fmt.Errorf("reference accepts, this package returns %s", r.Code)
+		}
+		return nil
+	}
+	if r.Code.String() != v.code {
+		return fmt.Errorf("reference returns %s, this package %s", v.code, r.Code)
+	}
+	if r.Pos < 0 || r.Len < 0 || r.Pos+r.Len > len(v.input) {
+		return fmt.Errorf("error span %d+%d outside the input", r.Pos, r.Len)
+	}
+	got := v.input[:r.Pos] + "*" + v.input[r.Pos:r.Pos+r.Len] + "*" + v.input[r.Pos+r.Len:]
+	if got != v.highlight {
+		return fmt.Errorf("reference highlights %q, this package %q", v.highlight, got)
+	}
+	return nil
 }

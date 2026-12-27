@@ -12,7 +12,7 @@ the test extracts the vectors from the `test_*` calls:
 | Directory | Project | Licence | Vectors |
 |---|---|---|---|
 | `syntax-engine/` | GS1 Barcode Syntax Engine (see `VERSION`) | Apache 2.0 | `ai.c`: `test_parseAIdata`, `test_processAIdata`, `test_ai_linters`, `test_validateAIs`; `scandata.c`: `test_testProcessScanData` |
-| `syntax-dictionary/` | GS1 Barcode Syntax Dictionary (see `VERSION`) | Apache 2.0 | `lint_*.c`: `UNIT_TEST_PASS` / `UNIT_TEST_FAIL` of the linters this package implements |
+| `syntax-dictionary/` | GS1 Barcode Syntax Dictionary (see `VERSION`) | Apache 2.0 | `lint_*.c`: `UNIT_TEST_PASS` / `UNIT_TEST_FAIL` of the linters this package implements; for the linters translated in `internal/lint`, the return code and the highlighted error span are compared too. `gs1syntaxdictionary.h` defines the return codes. |
 
 `known-divergences.txt` lists every vector whose outcome differs from the
 reference, one per line as `<suite>\t<quoted input>\t# reason`. The test
