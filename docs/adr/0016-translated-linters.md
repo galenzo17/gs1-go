@@ -9,8 +9,9 @@ Proposed
 ## Context
 The Syntax Dictionary names a linter for most AI components, for example
 `hhmi` for the time in AI (4324) or `iso3166` for a country code. GS1
-publishes 40 reference linters in C with the dictionary, each with unit
-tests that state the return code and the position of the error. This
+publishes 39 reference linters in C with release 2026-01-27 of the
+dictionary, each with unit tests that state the return code and the
+position of the error. This
 package implemented nine of them, spread over the parser, and the parser
 applies only the structural ones. The engine/linters vectors agreed 13 of 99
 times, mostly because the value checks were missing.
